@@ -78,34 +78,35 @@ export class WaveDirector {
       return;
     }
 
-    // spawn from queue
-    if (this.state === 'spawning' && this.queue.length) {
+    // ---- spawning ----
+    if (this.queue.length && this.state === 'spawning') {
       this.spawnT -= dt;
       if (this.spawnT <= 0) {
         this.spawnT = 0.45;
         const type = this.queue.shift();
-        const p = this._pickSpawn();
-        this.enemies.spawn(type, p, this.wave);
-        if (this.queue.length === 0) this.state = 'active';
+        this.enemies.spawn(type, this._pickSpawn(), this.wave);
       }
     }
+    if (this.queue.length === 0 && this.state === 'spawning') {
+      this.state = 'active';
+    }
 
-    if ((this.state === 'spawning' || this.state === 'active')) {
-      if (this.enemies.aliveCount === 0 && this.queue.length === 0) {
-        // wave cleared
-        this.state = 'intermission';
-        this.timer = 4;
-        const isBoss = (this.wave % 5) === 0;
-        this.ui.banner('WAVE CLEARED', isBoss ? 'OVERSEER DOWN — RESUPPLY' : 'REARMING — NEXT WAVE INBOUND', false, 2600);
-        this.audio.play('wave');
-        // resupply
-        this.player.heal(25);
-        this.player.addShield(30);
-        this.player.pickupRockets = (this.player.pickupRockets || 0) + (isBoss ? 4 : 2);
-        if (this.onCleared) this.onCleared(this.wave);
-      } else if (this.enemies.aliveCount > 0) {
-        this.state = 'active';
-      }
+    // ---- clear check (only once the whole queue has been deployed) ----
+    if (this.state === 'active' && this.queue.length === 0 && this.enemies.aliveCount === 0) {
+      this.state = 'intermission';
+      this.timer = 4;
+
+      const isBoss = (this.wave % 5) === 0;
+      this.ui.banner(
+        'WAVE CLEARED',
+        isBoss ? 'OVERSEER DOWN \u2014 RESUPPLY' : 'REARMING \u2014 NEXT WAVE INBOUND',
+        false, 2600
+      );
+      this.audio.play('wave');
+      this.player.heal(25);
+      this.player.addShield(30);
+      this.player.pickupRockets = (this.player.pickupRockets || 0) + (isBoss ? 4 : 2);
+      if (this.onCleared) this.onCleared(this.wave);
     }
   }
 
