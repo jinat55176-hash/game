@@ -287,7 +287,7 @@ export class Game {
     this.ui.setWave(0);
     this.ui.bossBar(false);
     this.ui.setReloading(false);
-    this.ui.killfeed.innerHTML = '';
+    this.ui.clearFeed();
     this.ui.banner('DEPLOYING', 'INSERTION VECTOR LOCKED', false, 1500);
 
     this.state = 'playing';

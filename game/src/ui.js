@@ -129,7 +129,12 @@ export class UI {
     this.el.reloadTip.classList.toggle('hidden', !on);
   }
 
+  clearFeed() {
+    if (this.el.killfeed) this.el.killfeed.textContent = '';
+  }
+
   killFeed(text, points, cls = '') {
+    if (!this.el.killfeed) return;
     const div = document.createElement('div');
     div.className = ('kf ' + cls).trim();
     div.innerHTML = text + (points ? `<b>+${points}</b>` : '');

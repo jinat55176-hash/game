@@ -167,43 +167,58 @@
 </div>
 
 <script>
-// Surface any runtime error on-screen instead of silently freezing the loader.
+// Diagnostics overlay: shows the real error in a readable panel and (when a dev
+// server is present) reports it back so it lands in the server access log.
 (function () {
-  function show(msg) {
-    var t = document.getElementById('loader-text');
-    var bar = document.querySelector('.loader-bar');
-    var screen = document.getElementById('screen-loading');
-    var hud = document.getElementById('hud');
-    if (hud) hud.classList.add('hidden');
-    if (bar) bar.style.background = 'rgba(255,68,85,0.25)';
-    if (screen) {
-      screen.classList.remove('hidden');
-      screen.style.pointerEvents = 'auto';
-      screen.addEventListener('click', function () { location.reload(); });
-    }
-    if (t) {
-      t.style.maxWidth = '720px';
-      t.style.color = '#ff8a99';
-      t.style.letterSpacing = '1px';
-      t.style.lineHeight = '1.5';
-      t.innerHTML = '<b>RUNTIME ERROR</b><br>' + String(msg).replace(/</g, '&lt;') +
-                    '<br><br><span style="color:#3ce0ff">click to reload</span>';
-    }
+  var reported = 0;
+  function report(kind, msg, loc) {
+    try {
+      (new Image()).src = '/__diag?k=' + encodeURIComponent(kind) +
+        '&m=' + encodeURIComponent(String(msg).slice(0, 300)) +
+        '&at=' + encodeURIComponent(String(loc || '').slice(0, 140)) + '&t=' + Date.now();
+    } catch (_) {}
   }
+  window.__diag = report;
+
+  function panel(text) {
+    var el = document.getElementById('err-panel');
+    if (!el) {
+      el = document.createElement('pre');
+      el.id = 'err-panel';
+      el.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;margin:0;padding:14px 18px;' +
+        'background:rgba(30,0,6,0.96);color:#ff8a99;border-bottom:2px solid #ff4455;' +
+        'font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;' +
+        'word-break:break-word;max-height:58vh;overflow:auto;';
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+    el.onclick = function () { location.reload(); };
+  }
+
   window.addEventListener('error', function (e) {
-    show((e && e.message) || (e && e.error && e.error.message) || 'unknown error');
+    var msg = (e && e.message) || 'unknown error';
+    var file = e && e.filename ? String(e.filename).split('/').pop() : '?';
+    var where = file + ':' + (e && e.lineno) + ':' + (e && e.colno);
+    var stack = e && e.error && e.error.stack ? '\n\n' + e.error.stack : '';
+    if (reported++ < 4) report('error', msg, where);
+    panel('RUNTIME ERROR  (' + where + ')\n\n' + msg + stack + '\n\n[ click to reload ]');
   });
+
   window.addEventListener('unhandledrejection', function (e) {
     var r = e && e.reason;
-    show((r && (r.stack || r.message)) || String(r));
+    var msg = (r && (r.stack || r.message)) || String(r);
+    if (reported++ < 4) report('reject', msg, '');
+    panel('UNHANDLED PROMISE\n\n' + msg + '\n\n[ click to reload ]');
   });
-  // If WebGL is unavailable, say so clearly.
+
+  window.addEventListener('load', function () { report('load', document.title, ''); });
+
   try {
     var c = document.createElement('canvas');
     if (!(c.getContext('webgl2') || c.getContext('webgl'))) {
-      show('WebGL is not available in this browser/context.');
+      panel('WEBGL UNAVAILABLE\n\nThis browser/context does not expose WebGL, so the\ngame cannot render. Try Chrome or Edge.');
     }
-  } catch (err) { show('WebGL init failed: ' + err.message); }
+  } catch (err) { panel('WEBGL INIT FAILED\n\n' + err.message); }
 })();
 </script>
 <script src="dist/bundle.js"></script>
