@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOVA STRIKE — Arena Protocol</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- ===================== SCREEN FX ===================== -->
+<div id="fx-layer">
+  <div id="vignette"></div>
+  <div id="damage-flash"></div>
+  <div id="heal-flash"></div>
+  <div id="scanlines"></div>
+</div>
+
+<!-- ===================== HUD ===================== -->
+<div id="hud" class="hidden">
+  <div id="crosshair">
+    <i class="ch t"></i><i class="ch b"></i><i class="ch l"></i><i class="ch r"></i><i class="ch dot"></i>
+    <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
+  </div>
+
+  <div id="top-center">
+    <div id="wave-pill"><span>WAVE</span><b id="wave-num">1</b></div>
+    <div id="boss-bar" class="hidden">
+      <div id="boss-name">OVERSEER</div>
+      <div class="bar"><i id="boss-fill"></i></div>
+    </div>
+  </div>
+
+  <div id="score-box">
+    <label>SCORE</label>
+    <b id="score">0</b>
+    <span id="combo" class="hidden">x1.0</span>
+  </div>
+
+  <div id="vitals">
+    <div class="vit">
+      <label>SHIELD</label>
+      <div class="bar shield"><i id="shield-fill"></i></div>
+    </div>
+    <div class="vit">
+      <label>INTEGRITY</label>
+      <div class="bar health"><i id="health-fill"></i></div>
+    </div>
+    <div id="hp-row"><b id="hp-num">100</b><span id="hp-status">NOMINAL</span></div>
+  </div>
+
+  <div id="weapon-box">
+    <div id="weapon-name">VX-9 PULSE RIFLE</div>
+    <div id="ammo"><b id="ammo-mag">30</b><span id="ammo-reserve">&infin;</span></div>
+    <div id="reload-tip" class="hidden">RELOADING&hellip;</div>
+    <div id="slots">
+      <span class="slot active" id="slot-0"><i>1</i> RIFLE</span>
+      <span class="slot" id="slot-1"><i>2</i> ROCKET</span>
+    </div>
+  </div>
+
+  <div id="killfeed"></div>
+
+  <div id="banner" class="hidden">
+    <h2 id="banner-title">WAVE 1</h2>
+    <p id="banner-sub">HOSTILES INBOUND</p>
+  </div>
+
+  <div id="hint" class="hidden"></div>
+  <div id="lowhp-pulse"></div>
+</div>
+
+<!-- ===================== SCREENS ===================== -->
+<div id="screens">
+
+  <section id="screen-loading" class="screen">
+    <div class="loader-logo">NOVA&nbsp;STRIKE</div>
+    <div class="loader-bar"><i id="loader-fill"></i></div>
+    <div class="loader-text" id="loader-text">INITIALIZING COMBAT SYSTEMS&hellip;</div>
+  </section>
+
+  <section id="screen-menu" class="screen hidden">
+    <div class="menu-top-tag">ARENA PROTOCOL // SECTOR 07</div>
+    <h1 class="logo">NOVA<span>STRIKE</span></h1>
+    <div class="logo-rule"></div>
+    <p class="tagline">SURVIVE THE SWARM. BREAK THE OVERSEER.</p>
+    <nav class="menu-nav">
+      <button id="btn-deploy" class="btn primary"><i>&#9658;</i> DEPLOY</button>
+      <button id="btn-controls" class="btn">CONTROLS</button>
+      <button id="btn-settings" class="btn">SETTINGS</button>
+    </nav>
+    <div class="menu-footer">
+      <span>BEST SCORE <b id="menu-highscore">0</b></span>
+      <span class="sep">//</span>
+      <span>BEST WAVE <b id="menu-highwave">0</b></span>
+    </div>
+    <div class="menu-build">BUILD 1.0.7 // WEBGL RENDERER</div>
+  </section>
+
+  <section id="screen-controls" class="screen panel hidden">
+    <h2>CONTROLS</h2>
+    <div class="ctrl-grid">
+      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVE</span></div>
+      <div><kbd>MOUSE</kbd><span>AIM</span></div>
+      <div><kbd>LMB</kbd><span>FIRE</span></div>
+      <div><kbd>RMB</kbd><span>ALT-FIRE / ZOOM</span></div>
+      <div><kbd>SHIFT</kbd><span>SPRINT</span></div>
+      <div><kbd>SPACE</kbd><span>JUMP</span></div>
+      <div><kbd>R</kbd><span>RELOAD</span></div>
+      <div><kbd>1</kbd><kbd>2</kbd><span>WEAPONS</span></div>
+      <div><kbd>Q</kbd><span>SWITCH WEAPON</span></div>
+      <div><kbd>ESC</kbd><span>PAUSE</span></div>
+    </div>
+    <button class="btn back" data-back>&larr; BACK</button>
+  </section>
+
+  <section id="screen-settings" class="screen panel hidden">
+    <h2>SETTINGS</h2>
+    <div class="set-row">
+      <label>LOOK SENSITIVITY <b id="val-sens">1.00</b></label>
+      <input type="range" id="set-sens" min="0.2" max="2.5" step="0.05" value="1">
+    </div>
+    <div class="set-row">
+      <label>MASTER VOLUME <b id="val-vol">80%</b></label>
+      <input type="range" id="set-vol" min="0" max="100" step="1" value="80">
+    </div>
+    <div class="set-row">
+      <label>GRAPHICS QUALITY</label>
+      <div class="seg" id="set-quality">
+        <button data-q="low">LOW</button>
+        <button data-q="medium" class="on">MEDIUM</button>
+        <button data-q="high">HIGH</button>
+      </div>
+    </div>
+    <button class="btn back" data-back>&larr; BACK</button>
+  </section>
+
+  <section id="screen-pause" class="screen panel hidden">
+    <h2 class="pause-title">PAUSED</h2>
+    <p class="pause-sub">COMBAT SIMULATION SUSPENDED</p>
+    <nav class="menu-nav">
+      <button id="btn-resume" class="btn primary"><i>&#9658;</i> RESUME</button>
+      <button id="btn-pause-settings" class="btn">SETTINGS</button>
+      <button id="btn-quit" class="btn danger">ABORT MISSION</button>
+    </nav>
+  </section>
+
+  <section id="screen-gameover" class="screen panel hidden">
+    <h2 class="dead-title">SIGNAL LOST</h2>
+    <p class="dead-sub" id="dead-reason">OPERATIVE TERMINATED</p>
+    <div class="stats-grid">
+      <div><label>SCORE</label><b id="go-score">0</b></div>
+      <div><label>WAVE REACHED</label><b id="go-wave">1</b></div>
+      <div><label>KILLS</label><b id="go-kills">0</b></div>
+      <div><label>ACCURACY</label><b id="go-acc">0%</b></div>
+      <div><label>KILL STREAK</label><b id="go-streak">0</b></div>
+      <div><label>TIME</label><b id="go-time">0:00</b></div>
+    </div>
+    <div id="new-record" class="hidden">&#9733; NEW RECORD &#9733;</div>
+    <nav class="menu-nav">
+      <button id="btn-redeploy" class="btn primary"><i>&#9658;</i> REDEPLOY</button>
+      <button id="btn-menu" class="btn">MAIN MENU</button>
+    </nav>
+  </section>
+
+</div>
+
+<script src="dist/bundle.js"></script>
+</body>
+</html>
