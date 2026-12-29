@@ -12,8 +12,9 @@ public class MCPGameProject : ModuleRules
 			"Core", 
 			"CoreUObject", 
 			"Engine", 
-			"InputCore", 
+			"InputCore",
 			"EnhancedInput",
+			"Json",
 			"UMG"  // Add UMG for Widget Blueprints
 		});
 

@@ -1,0 +1,5 @@
+Jashore city geodata derived from OpenStreetMap.
+(c) OpenStreetMap contributors, Open Database License (ODbL) 1.0.
+https://www.openstreetmap.org/copyright
+Extract date: 2026-12-28 (Overpass API). Coordinates are projected to metres.
+This dataset is illustrative for visualisation and is not a surveying or navigation source.
