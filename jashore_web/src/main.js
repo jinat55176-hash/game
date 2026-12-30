@@ -5,6 +5,12 @@ import { getMissions, loadWorldData, WORLD_BOUNDS } from './data.js';
 import { createWorld } from './world.js';
 import { createCityMap } from './mapView.js';
 import { polygonBounds, worldVector } from './geo.js';
+import {
+  createVehicleState,
+  stepVehicle,
+  vehicleGear,
+  vehicleSpeedKmh,
+} from './vehiclePhysics.js';
 import './style.css';
 
 const $ = (selector) => document.querySelector(selector);
@@ -46,6 +52,12 @@ const ui = {
   albumGrid: $('#album-grid'),
   helpModal: $('#help-modal'),
   qualityButton: $('#quality-button'),
+  driveButton: $('#drive-button'),
+  driveLabel: $('#drive-label'),
+  vehiclePanel: $('#vehicle-panel'),
+  vehicleSpeed: $('#vehicle-speed'),
+  vehicleGear: $('#vehicle-gear'),
+  vehicleStatus: $('#vehicle-status'),
   orbitButton: $('#orbit-button'),
   satelliteButton: $('#satellite-button'),
   contextButton: $('#context-button'),
@@ -83,6 +95,10 @@ const state = {
   running: false,
   modalOpen: false,
   photoMode: false,
+  driving: false,
+  driveCameraYaw: 0,
+  driveCameraPitch: 0.2,
+  driveCameraDistance: 8.5,
   activeMissionIndex: 0,
   completed: new Set(),
   photos: [],
@@ -114,6 +130,9 @@ let scene;
 let camera;
 let world;
 let sun;
+let vehicleState = createVehicleState();
+let lastVehicleUiUpdate = 0;
+let lastCollisionToast = 0;
 let missions = [];
 let gameData;
 let minimapContext;
@@ -167,7 +186,15 @@ function placePlayerAtStart() {
   world.city.updateBuildingLod(world.player.position, true);
   world.player.rotation.y = spawn.yaw + Math.PI;
   world.player.visible = true;
+  state.driving = false;
   state.cameraMode = 'walk';
+  const vehicleYaw = spawn.yaw + Math.PI;
+  world.placePlayerVehicleNear(spawn.position, vehicleYaw);
+  vehicleState = createVehicleState({
+    x: world.playerVehicle.position.x,
+    z: world.playerVehicle.position.z,
+    yaw: vehicleYaw,
+  });
   state.yaw = spawn.yaw;
   state.pitch = 0.04;
   state.orbitTarget.set(mission.x, 2, -mission.y);
@@ -182,6 +209,145 @@ function placePlayerAtStart() {
     world.player.position.z - Math.cos(state.yaw) * 12,
   );
   updateCameraModeUI();
+}
+
+function updateVehicleUI(force = false) {
+  if (!ui.vehiclePanel) return;
+  const now = performance.now();
+  if (!force && now - lastVehicleUiUpdate < 100) return;
+  lastVehicleUiUpdate = now;
+  ui.vehiclePanel.classList.toggle('hidden', !state.driving);
+  if (ui.driveLabel) ui.driveLabel.textContent = state.driving ? 'Exit' : 'Drive';
+  ui.driveButton?.classList.toggle('active', state.driving);
+  if (!state.driving) return;
+  ui.vehicleSpeed.textContent = String(Math.round(vehicleSpeedKmh(vehicleState)));
+  ui.vehicleGear.textContent = vehicleGear(vehicleState);
+  ui.vehicleStatus.textContent = vehicleState.collision
+    ? 'Collision · ease off throttle'
+    : 'Arcade drive · C to exit';
+}
+
+function enterVehicle() {
+  if (!world || state.modalOpen || state.photoMode) return;
+  if (state.driving) {
+    exitVehicle();
+    return;
+  }
+  const vehicle = world.playerVehicle;
+  const distance = world.player.position.distanceTo(vehicle.position);
+  if (distance > 14) {
+    showToast(`কার কাছে আসুন — vehicle is ${Math.round(distance)} m away. Press C nearby.`);
+    return;
+  }
+  state.driving = true;
+  state.cameraMode = 'walk';
+  state.keys.clear();
+  state.driveCameraYaw = 0;
+  state.driveCameraPitch = 0.2;
+  state.driveCameraDistance = 8.5;
+  world.player.visible = false;
+  vehicle.visible = true;
+  vehicleState = createVehicleState({
+    x: vehicle.position.x,
+    z: vehicle.position.z,
+    yaw: vehicle.rotation.y,
+  });
+  // Keep the existing player position as the gameplay anchor while driving so
+  // missions, minimap and LOD continue to follow the vehicle.
+  world.player.position.set(vehicle.position.x, 0, vehicle.position.z);
+  updateCameraModeUI();
+  updateVehicleUI(true);
+  showToast('Driving: W/S accelerate/brake, A/D steer, Space handbrake, C exit.');
+}
+
+function exitVehicle() {
+  if (!state.driving || !world) return;
+  const vehicle = world.playerVehicle;
+  const yaw = vehicle.rotation.y;
+  const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+  const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  const candidates = [
+    right.clone().multiplyScalar(2.5),
+    right.clone().multiplyScalar(-2.5),
+    forward.clone().multiplyScalar(-3.4),
+    forward.clone().multiplyScalar(3.4),
+    right.clone().multiplyScalar(3.5).add(forward.clone().multiplyScalar(2)),
+    right.clone().multiplyScalar(-3.5).add(forward.clone().multiplyScalar(2)),
+  ];
+  let exitPosition = null;
+  for (const offset of candidates) {
+    const candidate = vehicle.position.clone().add(offset);
+    candidate.y = 0;
+    const insideBounds = candidate.x > WORLD_BOUNDS.minX + 20 && candidate.x < WORLD_BOUNDS.maxX - 20
+      && -candidate.z > WORLD_BOUNDS.minY + 20 && -candidate.z < WORLD_BOUNDS.maxY - 20;
+    if (insideBounds && !world.isPositionBlocked(candidate.x, candidate.z, 0.55)) {
+      exitPosition = candidate;
+      break;
+    }
+  }
+  if (!exitPosition) {
+    exitPosition = vehicle.position.clone().add(right.clone().multiplyScalar(2.5));
+    exitPosition.y = 0;
+  }
+  state.driving = false;
+  state.cameraMode = 'walk';
+  state.yaw = yaw + Math.PI;
+  state.pitch = 0.04;
+  world.player.visible = true;
+  world.player.position.copy(exitPosition);
+  world.player.rotation.y = yaw + Math.PI;
+  vehicleState.speed = 0;
+  vehicleState.lateralSpeed = 0;
+  vehicleState.velocityX = 0;
+  vehicleState.velocityZ = 0;
+  vehicleState.collision = false;
+  for (const light of vehicle.userData.brakeLights || []) light.material.emissiveIntensity = 0.8;
+  updateCameraModeUI();
+  updateVehicleUI(true);
+  showToast('On foot. Walk back to the car and press C to drive.');
+}
+
+function toggleVehicle() {
+  if (state.driving) exitVehicle();
+  else enterVehicle();
+}
+
+function updateVehicle(dt) {
+  if (!state.driving || !state.running || state.modalOpen || state.photoMode) return;
+  const keys = state.keys;
+  const controls = {
+    forward: keys.has('KeyW') || keys.has('ArrowUp'),
+    backward: keys.has('KeyS') || keys.has('ArrowDown'),
+    left: keys.has('KeyA') || keys.has('ArrowLeft'),
+    right: keys.has('KeyD') || keys.has('ArrowRight'),
+    handbrake: keys.has('Space') || keys.has('ShiftLeft') || keys.has('ShiftRight'),
+  };
+  vehicleState = stepVehicle(vehicleState, controls, dt, {
+    move: (position, delta) => world.moveVehicle(position, delta),
+    radius: 1.15,
+    bounds: {
+      minX: WORLD_BOUNDS.minX + 25,
+      maxX: WORLD_BOUNDS.maxX - 25,
+      minY: WORLD_BOUNDS.minY + 25,
+      maxY: WORLD_BOUNDS.maxY - 25,
+    },
+  });
+  const vehicle = world.playerVehicle;
+  vehicle.position.set(vehicleState.x, 0.25, vehicleState.z);
+  vehicle.rotation.y = vehicleState.yaw;
+  world.player.position.set(vehicleState.x, 0, vehicleState.z);
+  const wheelRadius = vehicle.userData.wheelRadius || 0.37;
+  for (const wheel of vehicle.userData.wheels || []) wheel.rotation.x += vehicleState.speed * dt / wheelRadius;
+  for (const wheel of vehicle.userData.frontWheels || []) wheel.rotation.y = vehicleState.steering * 0.32;
+  const braking = controls.backward || controls.handbrake;
+  for (const light of vehicle.userData.brakeLights || []) {
+    light.material.emissiveIntensity = braking ? 2.5 : 0.8;
+  }
+  if (vehicleState.collision && performance.now() - lastCollisionToast > 1400) {
+    lastCollisionToast = performance.now();
+    showToast('Collision — vehicle slowed. Steer away from the obstacle.');
+  }
+  updateVehicleUI();
 }
 
 function playerMapPosition() {
@@ -395,6 +561,10 @@ function updateMissionUI() {
 
 function enterPhotoMode() {
   if (!state.running || state.modalOpen) return;
+  if (state.driving) {
+    showToast('Exit the vehicle with C before entering photography mode.');
+    return;
+  }
   state.photoMode = true;
   state.keys.clear();
   if (world) world.player.visible = false;
@@ -560,13 +730,17 @@ function cycleQuality() {
 
 function updateCameraModeUI() {
   const labels = {
-    walk: 'WALK · drag to look',
+    walk: state.driving
+      ? 'DRIVE · W/S throttle/brake · A/D steer · C exit'
+      : 'WALK · C drive · drag to look',
     orbit: 'ORBIT · drag to rotate · wheel to zoom',
     satellite: 'SATELLITE · drag to rotate · wheel for altitude',
   };
   if (ui.cameraModeLabel) ui.cameraModeLabel.textContent = labels[state.cameraMode] || labels.walk;
   ui.orbitButton?.classList.toggle('active', state.cameraMode === 'orbit');
   ui.satelliteButton?.classList.toggle('active', state.cameraMode === 'satellite');
+  if (ui.driveLabel) ui.driveLabel.textContent = state.driving ? 'Exit' : 'Drive';
+  ui.driveButton?.classList.toggle('active', state.driving);
 }
 
 function setCameraMode(mode) {
@@ -579,11 +753,13 @@ function setCameraMode(mode) {
     const mission = activeMission();
     const missionPosition = mission ? worldVector(mission.x, mission.y, 2) : null;
     const useMission = missionPosition && world.player.position.distanceTo(missionPosition) < 220;
-    const target = selected
-      ? worldVector(selected.x, selected.y, Math.min(12, Math.max(2, (selected.height || 8) * 0.45)))
-      : useMission
-        ? missionPosition
-        : world.player.position.clone().add(new THREE.Vector3(0, 2, 0));
+    const target = state.driving
+      ? world.player.position.clone().add(new THREE.Vector3(0, 1.2, 0))
+      : selected
+        ? worldVector(selected.x, selected.y, Math.min(12, Math.max(2, (selected.height || 8) * 0.45)))
+        : useMission
+          ? missionPosition
+          : world.player.position.clone().add(new THREE.Vector3(0, 2, 0));
     state.orbitTarget.copy(target);
     state.orbitYaw = state.yaw;
     state.orbitPitch = mode === 'satellite' ? 1.18 : 0.62;
@@ -677,7 +853,7 @@ function pickBuilding(event) {
 }
 
 function updatePlayer(dt) {
-  if (!state.running || state.modalOpen || state.photoMode || state.cameraMode !== 'walk') return;
+  if (!state.running || state.modalOpen || state.photoMode || state.driving || state.cameraMode !== 'walk') return;
   const forward = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
   const right = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
   const movement = new THREE.Vector3();
@@ -726,7 +902,25 @@ function updateCamera(dt) {
       -Math.cos(state.yaw) * cosPitch,
     );
     camera.lookAt(camera.position.clone().add(forward.multiplyScalar(20)));
+  } else if (state.driving && state.cameraMode === 'walk') {
+    const vehicle = world.playerVehicle;
+    const cameraYaw = vehicle.rotation.y + state.driveCameraYaw;
+    const pitch = clamp(state.driveCameraPitch, 0.04, 0.72);
+    const horizontal = Math.cos(pitch) * state.driveCameraDistance;
+    const desired = new THREE.Vector3(
+      vehicle.position.x - Math.sin(cameraYaw) * horizontal,
+      vehicle.position.y + 2.1 + Math.sin(pitch) * state.driveCameraDistance,
+      vehicle.position.z - Math.cos(cameraYaw) * horizontal,
+    );
+    camera.position.lerp(desired, 1 - Math.exp(-dt * 9));
+    const lookAhead = 4.5;
+    camera.lookAt(
+      vehicle.position.x + Math.sin(vehicle.rotation.y) * lookAhead,
+      vehicle.position.y + 1.05,
+      vehicle.position.z + Math.cos(vehicle.rotation.y) * lookAhead,
+    );
   } else if (state.cameraMode === 'orbit' || state.cameraMode === 'satellite') {
+    if (state.driving) state.orbitTarget.set(world.player.position.x, 1.2, world.player.position.z);
     const pitch = clamp(state.orbitPitch, 0.08, 1.45);
     const horizontal = Math.cos(pitch) * state.orbitDistance;
     const desired = new THREE.Vector3(
@@ -789,6 +983,7 @@ function animate(time) {
   state.lastTime = time;
   state.elapsed += dt;
   updatePlayer(dt);
+  updateVehicle(dt);
   world.update(dt, state.elapsed);
   if (sun) {
     sun.target.position.set(world.player.position.x, 0, world.player.position.z);
@@ -826,6 +1021,18 @@ function setupInput() {
       return;
     }
     if (state.modalOpen) return;
+    if (event.code === 'KeyC') {
+      if (!event.repeat) toggleVehicle();
+      return;
+    }
+    if (state.driving && event.code === 'Space') {
+      if (!event.repeat) state.keys.add(event.code);
+      return;
+    }
+    if (state.driving && event.code === 'KeyE') {
+      showToast('Photography is available on foot. Press C to exit the vehicle.');
+      return;
+    }
     if (event.code === 'KeyO') {
       setCameraMode(state.cameraMode === 'orbit' ? 'walk' : 'orbit');
       return;
@@ -880,7 +1087,10 @@ function setupInput() {
     state.lastPointerX = event.clientX;
     state.lastPointerY = event.clientY;
     state.dragDistance += Math.abs(dx) + Math.abs(dy);
-    if (state.cameraMode === 'orbit' || state.cameraMode === 'satellite') {
+    if (state.driving && state.cameraMode === 'walk') {
+      state.driveCameraYaw -= dx * 0.005;
+      state.driveCameraPitch = clamp(state.driveCameraPitch + dy * 0.003, 0.04, 0.72);
+    } else if (state.cameraMode === 'orbit' || state.cameraMode === 'satellite') {
       state.orbitYaw -= dx * 0.005;
       state.orbitPitch = clamp(state.orbitPitch + dy * 0.003, 0.08, 1.45);
     } else {
@@ -896,7 +1106,17 @@ function setupInput() {
   ui.canvas.addEventListener('pointerup', stopDragging);
   ui.canvas.addEventListener('pointercancel', stopDragging);
   ui.canvas.addEventListener('wheel', (event) => {
-    if (state.cameraMode === 'walk' || state.modalOpen) return;
+    if (state.modalOpen) return;
+    if (state.driving && state.cameraMode === 'walk') {
+      event.preventDefault();
+      state.driveCameraDistance = clamp(
+        state.driveCameraDistance * Math.exp(event.deltaY * 0.001),
+        4.5,
+        16,
+      );
+      return;
+    }
+    if (state.cameraMode === 'walk') return;
     event.preventDefault();
     state.orbitDistance = clamp(state.orbitDistance * Math.exp(event.deltaY * 0.001), 20, 1800);
   }, { passive: false });
@@ -911,7 +1131,7 @@ function setupInput() {
     ui.start.classList.add('hidden');
     ui.hud.classList.remove('hidden');
     if (document.pointerLockElement) document.exitPointerLock();
-    showToast('WASD দিয়ে ঘুরে দেখুন। O orbit, V satellite, click করে building inspect করুন।');
+    showToast('WASD walk · কার near press C to drive · O orbit · V satellite.');
   });
   ui.mapButton.addEventListener('click', () => {
     const open = ui.mapModal.classList.contains('hidden');
@@ -919,6 +1139,7 @@ function setupInput() {
     setModal(ui.mapModal, open);
   });
   ui.photoButton.addEventListener('click', togglePhotoMode);
+  ui.driveButton?.addEventListener('click', toggleVehicle);
   ui.orbitButton.addEventListener('click', () => setCameraMode(state.cameraMode === 'orbit' ? 'walk' : 'orbit'));
   ui.satelliteButton.addEventListener('click', () => setCameraMode(state.cameraMode === 'satellite' ? 'walk' : 'satellite'));
   ui.contextButton.addEventListener('click', () => toggleContext());
@@ -982,6 +1203,8 @@ async function initialize() {
       window.__jashoreDebug = {
         scene, camera, world, state, missions, renderer, gameData,
         setCameraMode, focusLocation, toggleContext,
+        enterVehicle, exitVehicle, toggleVehicle, updateVehicle, updateCamera, updateVehicleUI,
+        get vehicleState() { return vehicleState; },
         get cityMap() { return cityMap; },
       };
     }
@@ -1018,6 +1241,8 @@ async function initialize() {
     applyQuality();
     drawMinimap();
     setupInput();
+    updateCameraModeUI();
+    updateVehicleUI(true);
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;

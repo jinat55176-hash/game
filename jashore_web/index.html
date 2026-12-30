@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#101b24" />
-    <title>Jashore Open World — Photography Prototype</title>
+    <title>Jashore Open World — Driving Prototype</title>
   </head>
   <body>
     <canvas id="game-canvas" aria-label="Jashore 3D game world"></canvas>
@@ -20,11 +20,11 @@
 
     <div id="start-screen" class="overlay start-screen hidden">
       <div class="start-card">
-        <div class="eyebrow">A JASHORE OPEN-WORLD PROTOTYPE</div>
+        <div class="eyebrow">JASHORE / PHASE 1 PLAYABLE PROTOTYPE</div>
         <h1>যশোর <span>Open World</span></h1>
-        <p class="lead">Explore mapped Jashore. Orbit, fly overhead, and inspect building footprints.</p>
+        <p class="lead">Explore mapped Jashore on foot or by car. Original arcade driving, third-person cameras and OSM-derived streets.</p>
         <div class="start-features">
-          <span>OSM-derived city layers</span><span>Orbit + satellite views</span><span>Photography missions</span>
+          <span>OSM-derived city layers</span><span>Third-person driving</span><span>Photography missions</span>
         </div>
         <button id="start-button" class="primary-button">Enter Jashore <span>→</span></button>
         <p class="fine-print">Browser prototype · mapped geometry is partial · heights and small details are estimated</p>
@@ -33,8 +33,9 @@
 
     <div id="hud" class="hud hidden">
       <header class="topbar game-ui">
-        <div class="brand"><strong>JASHORE</strong><span>OPEN WORLD / PHOTO MODE</span></div>
+        <div class="brand"><strong>JASHORE</strong><span>OPEN WORLD / PHASE 1</span></div>
         <div class="top-actions">
+          <button id="drive-button" class="icon-button" title="Enter or exit the player vehicle (C)"><span id="drive-label">Drive</span> <kbd>C</kbd></button>
           <button id="map-button" class="icon-button" title="Open comprehensive map (M)">Map <kbd>M</kbd></button>
           <button id="orbit-button" class="icon-button" title="Orbit camera (O)">Orbit <kbd>O</kbd></button>
           <button id="satellite-button" class="icon-button" title="Satellite view (V)">Satellite <kbd>V</kbd></button>
@@ -57,12 +58,18 @@
 
       <div id="mission-list" class="mission-list game-ui" aria-label="Mission list"></div>
 
+      <aside id="vehicle-panel" class="vehicle-panel game-ui hidden" aria-live="polite">
+        <div class="panel-kicker">PLAYER VEHICLE / ARCADE</div>
+        <div class="vehicle-readout"><span id="vehicle-speed">0</span><small>km/h</small><span id="vehicle-gear">N</span></div>
+        <p id="vehicle-status">Arcade drive · C to exit</p>
+      </aside>
+
       <div class="minimap-wrap game-ui">
         <canvas id="minimap" width="180" height="180"></canvas>
         <span class="minimap-label">JASHORE</span>
       </div>
 
-      <div class="controls-hint game-ui"><kbd>WASD</kbd> move <kbd>Shift</kbd> sprint <kbd>drag</kbd> look <kbd>O</kbd> orbit <kbd>V</kbd> satellite <kbd>P</kbd> photo <kbd>M</kbd> map</div>
+      <div class="controls-hint game-ui"><kbd>WASD</kbd> move/drive <kbd>C</kbd> car <kbd>Space</kbd> handbrake <kbd>drag</kbd> look <kbd>O</kbd> orbit <kbd>V</kbd> satellite <kbd>P</kbd> photo <kbd>M</kbd> map</div>
       <div id="camera-mode-label" class="camera-mode-label game-ui">WALK · drag to look</div>
       <aside id="location-card" class="location-card game-ui hidden" aria-live="polite">
         <button id="location-close" class="location-close" title="Close inspector">×</button>
@@ -121,9 +128,10 @@
         <div class="modal-header"><div><div class="eyebrow">JASHORE / FIELD GUIDE</div><h2>How to play</h2></div><button class="close-button" data-close="help-modal">×</button></div>
         <div class="help-grid">
           <section><h3>Explore</h3><p><kbd>WASD</kbd> or arrow keys to move. Hold <kbd>Shift</kbd> to sprint. Drag to look; use <kbd>O</kbd> for orbit and <kbd>V</kbd> for satellite view. Mouse wheel zooms in those views.</p></section>
+          <section><h3>Drive</h3><p>Walk near the parked car and press <kbd>C</kbd> (or Drive). Use <kbd>W/S</kbd> to accelerate/brake/reverse, <kbd>A/D</kbd> to steer, and <kbd>Space</kbd> or <kbd>Shift</kbd> for the handbrake. Press <kbd>C</kbd> to exit.</p></section>
           <section><h3>Inspect</h3><p>Click a building for its source and height note. Use the comprehensive map search or click the map to focus the camera on a place.</p></section>
           <section><h3>Photograph</h3><p>Follow the glowing beacon. Press <kbd>P</kbd> for photography mode, aim at the objective, then press <kbd>E</kbd> or Capture.</p></section>
-          <section><h3>Data scope</h3><p>The supplied OSM extract is partial: it contains 50 building-tagged ways, not every Jashore building. Heights and facade/rooftop details are estimates. Optional context massing is explicitly illustrative, never survey data.</p></section>
+          <section><h3>Data scope</h3><p>The compact fallback contains 50 building-tagged ways; the optional full extract contains 93,381 building polygon parts. Heights and facade/rooftop details are estimates. Optional context massing is explicitly illustrative, never survey data.</p></section>
         </div>
         <div class="help-actions"><button id="quality-button" class="secondary-button">Graphics: Balanced</button><button id="reset-button" class="danger-button">Reset progress</button></div>
         <p class="fine-print">OSM data © OpenStreetMap contributors, ODbL 1.0. This is an interactive visualization, not a complete or surveyed reconstruction of Jashore.</p>

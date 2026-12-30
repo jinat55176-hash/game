@@ -82,6 +82,15 @@ kbd { display: inline-block; padding: 2px 5px; border: 1px solid rgba(255,255,25
 .mission-item .mission-number { display: grid; place-items: center; flex: 0 0 20px; height: 20px; border: 1px solid currentColor; border-radius: 50%; font-size: 9px; }
 .mission-item .mission-item-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+.icon-button.active { color: #17252a; background: var(--gold); border-color: transparent; }
+.vehicle-panel { position: absolute; left: 24px; bottom: 24px; width: 220px; padding: 14px 16px; border: 1px solid rgba(244,199,108,.3); border-radius: 14px; background: var(--panel); box-shadow: 0 14px 40px rgba(0,0,0,.22); backdrop-filter: blur(14px); }
+.vehicle-readout { display: flex; align-items: baseline; gap: 7px; margin-top: 8px; }
+#vehicle-speed { color: #fff4d6; font-size: 42px; font-weight: 800; line-height: 1; letter-spacing: -.06em; }
+.vehicle-readout small { color: var(--muted); font-size: 11px; }
+#vehicle-gear { display: grid; place-items: center; width: 30px; height: 30px; margin-left: auto; border: 1px solid rgba(244,199,108,.5); border-radius: 8px; color: var(--gold); font-size: 16px; font-weight: 800; }
+.vehicle-panel p { margin: 9px 0 0; color: var(--muted); font-size: 10px; line-height: 1.4; }
+body.photo-mode .vehicle-panel { opacity: 0; pointer-events: none; }
+
 .minimap-wrap { position: absolute; right: 24px; bottom: 24px; width: 180px; height: 180px; border: 2px solid rgba(255,255,255,.25); border-radius: 50%; background: rgba(12,24,32,.72); box-shadow: 0 10px 30px rgba(0,0,0,.25); overflow: hidden; }
 #minimap { display: block; width: 180px; height: 180px; }
 .minimap-label { position: absolute; bottom: 12px; left: 0; right: 0; color: rgba(255,255,255,.75); text-align: center; font-size: 8px; font-weight: 800; letter-spacing: .2em; }
@@ -165,16 +174,23 @@ body.photo-mode .location-card, body.photo-mode .camera-mode-label { opacity: 0;
 .help-grid p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
 .help-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 
+@media (max-width: 1000px) {
+  #context-button, #graphics-button { display: none; }
+}
+
 @media (max-width: 760px) {
   .topbar { top: 12px; left: 12px; right: 12px; }
   .brand span { display: none; }
   .top-actions { gap: 5px; }
   .icon-button { padding: 8px; font-size: 11px; }
   .icon-button kbd { display: none; }
-  .mission-panel { top: 72px; left: 12px; width: min(300px, calc(100vw - 24px)); padding: 14px; }
+  .mission-panel { top: 92px; left: 12px; width: min(300px, calc(100vw - 24px)); padding: 14px; }
   .mission-panel h2 { font-size: 21px; }
   .mission-list { top: 300px; left: 12px; width: min(300px, calc(100vw - 24px)); }
   .mission-item { padding: 7px 9px; }
+  .vehicle-panel { left: 12px; bottom: 12px; width: 170px; padding: 11px 12px; }
+  #vehicle-speed { font-size: 32px; }
+  .vehicle-panel p { font-size: 9px; }
   .minimap-wrap { right: 12px; bottom: 12px; width: 125px; height: 125px; }
   #minimap { width: 125px; height: 125px; }
   .controls-hint { display: none; }
@@ -189,8 +205,8 @@ body.photo-mode .location-card, body.photo-mode .camera-mode-label { opacity: 0;
   .top-actions { flex-wrap: wrap; justify-content: flex-end; max-width: 72vw; }
   #context-button, #graphics-button { display: none; }
   #orbit-button, #satellite-button { display: inline-flex; padding: 7px; font-size: 10px; }
-  .mission-panel { top: 72px; }
-  .location-card { top: 72px; right: 12px; }
+  .mission-panel { top: 92px; }
+  .location-card { top: 92px; right: 12px; }
   body.inspector-open .mission-panel, body.inspector-open .mission-list { display: none; }
   body.inspector-open .location-card { top: 72px; left: 12px; right: 12px; width: auto; }
   .camera-mode-label { right: 12px; bottom: 150px; }
@@ -216,6 +232,7 @@ body.photo-mode .location-card, body.photo-mode .camera-mode-label { opacity: 0;
 /* Compact layouts keep the objective and controls usable on phones and short windows. */
 @media (max-height: 560px) {
   .overlay { padding: 12px; }
+  .topbar { top: 12px; left: 12px; right: 12px; }
   .start-card { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); padding: 18px 24px; overflow-y: auto; }
   .start-card h1 { margin: 8px 0; font-size: 32px; }
   .start-card .lead { font-size: 14px; line-height: 1.4; }

@@ -15,6 +15,7 @@ import {
   makeTextSprite,
   material,
 } from './models.js';
+import { createPlayerVehicle } from './playerVehicle.js';
 
 const worldVector = (x, y, height = 0) => new THREE.Vector3(x, height, -y);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -496,6 +497,10 @@ export function createWorld(scene, data, missions) {
   player.rotation.y = Math.PI;
   scene.add(player);
 
+  const playerVehicle = createPlayerVehicle();
+  playerVehicle.position.set(0, 0.25, 0);
+  scene.add(playerVehicle);
+
   const missionMarkers = missions.map((mission, index) => {
     const position = beaconPosition(mission, data.landmarks, data.buildings);
     const marker = createBeacon(mission, index, position);
@@ -546,8 +551,39 @@ export function createWorld(scene, data, missions) {
     return { group, route: riverRoute, distance: index * 170, speed: 2.2 + index * 0.4 };
   });
 
+  const placePlayerVehicleNear = (position, yaw = 0) => {
+    const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    const offsets = [
+      right.clone().multiplyScalar(3.4),
+      right.clone().multiplyScalar(-3.4),
+      forward.clone().multiplyScalar(5.5),
+      forward.clone().multiplyScalar(-5.5),
+      right.clone().multiplyScalar(4.5).add(forward.clone().multiplyScalar(3)),
+      right.clone().multiplyScalar(-4.5).add(forward.clone().multiplyScalar(3)),
+      right.clone().multiplyScalar(6),
+      right.clone().multiplyScalar(-6),
+    ];
+    let fallback = position.clone();
+    fallback.y = 0.25;
+    for (const offset of offsets) {
+      const candidate = position.clone().add(offset);
+      candidate.y = 0.25;
+      const insideBounds = candidate.x > WORLD_BOUNDS.minX + 20 && candidate.x < WORLD_BOUNDS.maxX - 20
+        && -candidate.z > WORLD_BOUNDS.minY + 20 && -candidate.z < WORLD_BOUNDS.maxY - 20;
+      if (insideBounds && !collision.blocked(candidate.x, candidate.z, 1.15)) {
+        fallback = candidate;
+        break;
+      }
+    }
+    playerVehicle.position.copy(fallback);
+    playerVehicle.rotation.y = yaw;
+    return playerVehicle.position;
+  };
+
   const world = {
     player,
+    playerVehicle,
     missionMarkers,
     cars,
     npcs,
@@ -561,7 +597,14 @@ export function createWorld(scene, data, missions) {
     buildingEntries: city.buildingEntries,
     contextGroup: city.contextGroup,
     isPositionBlocked: collision.blocked,
+    isVehiclePositionBlocked(x, z) {
+      return collision.blocked(x, z, 1.15);
+    },
     movePlayer: collision.move,
+    moveVehicle(position, delta) {
+      return collision.move(position, delta, 1.15);
+    },
+    placePlayerVehicleNear,
     findSafeSpawn: collision.findSafeSpawn,
     setContextVisible(visible) {
       city.contextGroup.visible = Boolean(visible);
