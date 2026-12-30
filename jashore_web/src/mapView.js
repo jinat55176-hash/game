@@ -7,15 +7,20 @@ const AREA_COLORS = {
   transport: '#84908b', civic: '#a79f83', attraction: '#958870', landuse: '#7f8e68', area: '#7f8e68',
 };
 
-function trace(context, points, projection, close = false) {
+function appendTrace(context, points, projection, close = false) {
   if (!points?.length) return;
-  context.beginPath();
   points.forEach(([x, y], index) => {
     const point = projection.toMap(x, y);
     if (index === 0) context.moveTo(point.x, point.y);
     else context.lineTo(point.x, point.y);
   });
   if (close) context.closePath();
+}
+
+function trace(context, points, projection, close = false) {
+  if (!points?.length) return;
+  context.beginPath();
+  appendTrace(context, points, projection, close);
 }
 
 function label(context, text, x, y, color = '#e9e5d8', size = 12, maxWidth = 170) {
@@ -43,8 +48,9 @@ function uniqueSearchItems(data) {
       height: Number(entry.height) || 0,
     });
   };
+  const buildingByOsm = new Map((data.buildings?.buildings || []).map((building) => [String(building.osmId), building]));
   for (const entry of data.landmarks?.heroes || []) {
-    const real = (data.buildings?.buildings || []).find((building) => String(building.osmId) === String(entry.osm_id));
+    const real = buildingByOsm.get(String(entry.osm_id));
     const bounds = real ? polygonBounds(real.footprint || []) : null;
     add({
       ...entry,
@@ -58,13 +64,16 @@ function uniqueSearchItems(data) {
   }
   for (const entry of data.landmarks?.secondary || []) add(entry, 'Place', 'OSM place');
   for (const entry of data.buildings?.buildings || []) {
+    // Unnamed footprints remain visible and pickable in 3D, but including all
+    // 93k unnamed records in the search index would waste memory and clutter it.
+    if (!entry.name) continue;
     const center = polygonBounds(entry.footprint || []);
     if (!center) continue;
     add({
       ...entry,
       x: (center.minX + center.maxX) / 2,
       y: (center.minY + center.maxY) / 2,
-    }, 'Building', entry.heightEstimated ? 'OSM footprint · estimated height' : 'OSM building');
+    }, 'Building', entry.heightSource || (entry.heightEstimated ? 'OSM footprint · estimated height' : 'OSM building'));
   }
   for (const entry of data.geography?.districts || []) add(entry, 'District', 'Geography layer');
   return items;
@@ -77,6 +86,8 @@ export function createCityMap(options) {
   let data = null;
   let projection = null;
   let searchItems = [];
+  let areaIds = new Set();
+  let realIds = new Set();
 
   function drawWater() {
     if (!layers.water) return;
@@ -95,12 +106,12 @@ export function createCityMap(options) {
       trace(context, canal.points, projection);
       context.stroke();
     }
-    context.fillStyle = '#3f8fa5';
+    context.beginPath();
     for (const body of data.water?.waterbodies || []) {
-      if (!body.points?.length) continue;
-      trace(context, body.points, projection, true);
-      context.fill();
+      appendTrace(context, body.points, projection, true);
     }
+    context.fillStyle = '#3f8fa5';
+    context.fill();
   }
 
   function drawAreas() {
@@ -117,8 +128,6 @@ export function createCityMap(options) {
       context.stroke();
     }
     // Landmark area ways not present in the compact area file are still shown.
-    const areaIds = new Set((data.areas?.features || []).map((feature) => String(feature.osmId)));
-    const realIds = new Set((data.buildings?.buildings || []).map((feature) => String(feature.osmId)));
     for (const entry of [...(data.landmarks?.heroes || []), ...(data.landmarks?.secondary || [])]) {
       const id = String(entry.osm_id ?? entry.osmId ?? '');
       if (!entry.footprint?.length || areaIds.has(id) || realIds.has(id)) continue;
@@ -132,29 +141,59 @@ export function createCityMap(options) {
 
   function drawRoads() {
     if (!layers.roads) return;
-    const roads = [...(data.roads?.roads || [])].sort((a, b) => (b.rank ?? 5) - (a.rank ?? 5));
+    const groups = [[], [], []];
+    for (const road of data.roads?.roads || []) {
+      if (!road.points?.length) continue;
+      const rank = road.rank ?? 5;
+      groups[rank <= 1 ? 0 : rank <= 3 ? 1 : 2].push(road);
+    }
     context.lineCap = 'round';
     context.lineJoin = 'round';
-    for (const road of roads) {
-      const rank = road.rank ?? 5;
-      context.strokeStyle = rank <= 1 ? '#d1c7a5' : rank <= 3 ? '#a9b1a4' : '#75877d';
-      context.lineWidth = Math.max(rank <= 3 ? 0.8 : 0.45, (road.width_m || 6) * projection.scale * (rank <= 2 ? 1.2 : 0.65));
-      trace(context, road.points, projection);
+    // Three batched paths are dramatically cheaper than thousands of individual
+    // canvas strokes, especially with the complete OSM road extract.
+    const styles = [
+      { color: '#d1c7a5', width: 1.1 },
+      { color: '#a9b1a4', width: 0.75 },
+      { color: '#75877d', width: 0.45 },
+    ];
+    groups.forEach((roads, index) => {
+      if (!roads.length) return;
+      context.beginPath();
+      for (const road of roads) appendTrace(context, road.points, projection);
+      context.strokeStyle = styles[index].color;
+      context.lineWidth = styles[index].width;
       context.stroke();
-    }
+    });
   }
 
   function drawBuildings() {
     if (!layers.buildings) return;
+    // At the full-city scale most footprints are only a few pixels wide. Exact
+    // polygons for larger features and rectangles for tiny ones keep the canvas
+    // responsive; the 3D view and inspector always use the original geometry.
+    context.beginPath();
     for (const building of data.buildings?.buildings || []) {
-      if (!building.footprint?.length) continue;
-      trace(context, building.footprint, projection, true);
-      context.fillStyle = '#d7c5a4';
-      context.fill();
-      context.strokeStyle = '#f0d89e';
-      context.lineWidth = 0.8;
-      context.stroke();
+      const points = building.footprint;
+      if (!points?.length) continue;
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const [x, y] of points) {
+        const point = projection.toMap(x, y);
+        minX = Math.min(minX, point.x);
+        maxX = Math.max(maxX, point.x);
+        minY = Math.min(minY, point.y);
+        maxY = Math.max(maxY, point.y);
+      }
+      if (Math.max(maxX - minX, maxY - minY) < 3) {
+        context.rect(minX, minY, Math.max(0.5, maxX - minX), Math.max(0.5, maxY - minY));
+      } else {
+        appendTrace(context, points, projection, true);
+      }
     }
+    context.fillStyle = '#d7c5a4';
+    context.fill();
     if (layers.context) {
       for (const building of options.getContextFeatures?.() || []) {
         if (!building.footprint?.length) continue;
@@ -250,7 +289,7 @@ export function createCityMap(options) {
     const areaCount = data.areas?.features?.length || 0;
     const contextCount = layers.context ? (options.getContextFeatures?.() || []).length : 0;
     if (options.statusElement) {
-      options.statusElement.textContent = `OSM extract: ${realCount} building-tagged footprints · ${areaCount} mapped area polygons · heights estimated${contextCount ? ` · ${contextCount} illustrative context masses` : ''}`;
+      options.statusElement.textContent = `OSM extract: ${realCount} building footprint parts · ${areaCount} mapped area polygons · tiny footprints simplified only in this overview · height tags/estimates labeled${contextCount ? ` · ${contextCount} illustrative context masses` : ''}`;
     }
   }
 
@@ -327,9 +366,13 @@ export function createCityMap(options) {
     setData(nextData) {
       data = nextData;
       projection = createMapProjection(WORLD_BOUNDS, canvas.width, canvas.height, 24);
+      areaIds = new Set((data.areas?.features || []).map((feature) => String(feature.osmId)));
+      realIds = new Set((data.buildings?.buildings || []).map((feature) => String(feature.osmId)));
       searchItems = uniqueSearchItems(data);
       renderResults();
-      draw();
+      // The full map is hidden at startup. Draw it on the first map open rather
+      // than blocking the 3D world's first frame with a large canvas path.
+      if (!canvas.closest('.modal')?.classList.contains('hidden')) draw();
     },
     draw,
     renderResults,

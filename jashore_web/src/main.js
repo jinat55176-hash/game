@@ -4,7 +4,7 @@ import '@fontsource/noto-sans-bengali/700.css';
 import { getMissions, loadWorldData, WORLD_BOUNDS } from './data.js';
 import { createWorld } from './world.js';
 import { createCityMap } from './mapView.js';
-import { worldVector } from './geo.js';
+import { polygonBounds, worldVector } from './geo.js';
 import './style.css';
 
 const $ = (selector) => document.querySelector(selector);
@@ -120,6 +120,14 @@ let minimapContext;
 let cityMap;
 let raycaster;
 let mapReady = false;
+let lastMinimapDraw = 0;
+const geometryBoundsCache = new WeakMap();
+
+function cachedBounds(points) {
+  if (!points?.length) return null;
+  if (!geometryBoundsCache.has(points)) geometryBoundsCache.set(points, polygonBounds(points));
+  return geometryBoundsCache.get(points);
+}
 
 function showToast(message) {
   clearTimeout(state.toastTimer);
@@ -156,6 +164,7 @@ function placePlayerAtStart() {
   const marker = world.missionMarkers.find((item) => item.id === mission.id);
   const spawn = world.findSafeSpawn(mission, marker?.position);
   world.player.position.copy(spawn.position);
+  world.city.updateBuildingLod(world.player.position, true);
   world.player.rotation.y = spawn.yaw + Math.PI;
   world.player.visible = true;
   state.cameraMode = 'walk';
@@ -188,7 +197,10 @@ function drawFullMap() {
 }
 
 function drawMinimap() {
-  if (!minimapContext || !world || !gameData) return;
+  if (!minimapContext || !world || !gameData || state.modalOpen || state.photoMode) return;
+  const now = performance.now();
+  if (now - lastMinimapDraw < 300) return;
+  lastMinimapDraw = now;
   const context = minimapContext;
   const size = ui.minimap.width;
   const player = playerMapPosition();
@@ -198,9 +210,8 @@ function drawMinimap() {
 
   context.save();
   context.clearRect(0, 0, size, size);
-  context.beginPath();
-  context.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-  context.clip();
+  // .minimap-wrap already clips this canvas with border-radius/overflow.
+  // A second canvas clip makes thousands of tiny building rectangles costly.
   context.fillStyle = '#29473c';
   context.fillRect(0, 0, size, size);
 
@@ -208,9 +219,30 @@ function drawMinimap() {
     x: size / 2 + (x - player.x) * scale,
     y: size / 2 + (y - playerWorldY) * scale,
   });
-  const traceLocal = (points, close = false) => {
+  const inView = (points, padding = 120) => {
+    const bounds = cachedBounds(points);
+    if (!bounds) return false;
+    return bounds.maxX >= player.x - radius - padding && bounds.minX <= player.x + radius + padding
+      && bounds.maxY >= playerWorldY - radius - padding && bounds.minY <= playerWorldY + radius + padding;
+  };
+  const appendLocalOverview = (points, close = true, knownBounds = null, detailPixels = 3) => {
     if (!points?.length) return;
-    context.beginPath();
+    const bounds = knownBounds || cachedBounds(points);
+    if (!bounds) return;
+    const first = toMinimap(bounds.minX, bounds.minY);
+    const second = toMinimap(bounds.maxX, bounds.maxY);
+    const minX = Math.min(first.x, second.x);
+    const maxX = Math.max(first.x, second.x);
+    const minY = Math.min(first.y, second.y);
+    const maxY = Math.max(first.y, second.y);
+    if (Math.max(maxX - minX, maxY - minY) < detailPixels) {
+      context.rect(minX, minY, Math.max(0.5, maxX - minX), Math.max(0.5, maxY - minY));
+    } else {
+      appendLocal(points, close);
+    }
+  };
+  const appendLocal = (points, close = false) => {
+    if (!points?.length) return;
     points.forEach(([x, y], index) => {
       const point = toMinimap(x, y);
       if (index === 0) context.moveTo(point.x, point.y);
@@ -218,20 +250,28 @@ function drawMinimap() {
     });
     if (close) context.closePath();
   };
-
-  context.fillStyle = '#3f8fa5';
+  context.beginPath();
   for (const body of gameData.water?.waterbodies || []) {
-    traceLocal(body.points, true);
-    context.fill();
+    if (inView(body.points)) appendLocalOverview(body.points);
   }
+  context.fillStyle = '#3f8fa5';
+  context.fill();
+  const areaGroups = new Map();
   for (const area of gameData.areas?.features || []) {
-    traceLocal(area.points, true);
-    context.fillStyle = area.category === 'park' || area.category === 'sports' ? '#668e55' : area.category === 'civic' ? '#a79f83' : '#82916d';
+    if (!inView(area.points)) continue;
+    const color = area.category === 'park' || area.category === 'sports' ? '#668e55' : area.category === 'civic' ? '#a79f83' : '#82916d';
+    if (!areaGroups.has(color)) areaGroups.set(color, []);
+    areaGroups.get(color).push(area.points);
+  }
+  for (const [color, polygons] of areaGroups) {
+    context.beginPath();
+    for (const points of polygons) appendLocalOverview(points);
+    context.fillStyle = color;
     context.fill();
   }
 
   const river = gameData.water?.river;
-  if (river?.points) {
+  if (river?.points && inView(river.points, 250)) {
     context.strokeStyle = '#4b9bb0';
     context.lineWidth = Math.max(4, (river.width_m || 92) * scale);
     context.lineCap = 'round';
@@ -248,7 +288,8 @@ function drawMinimap() {
   context.strokeStyle = '#9ca99e';
   context.lineWidth = Math.max(1, 8 * scale);
   context.beginPath();
-  for (const road of roads.filter((item) => (item.rank ?? 3) <= 2)) {
+  for (const road of roads) {
+    if ((road.rank ?? 3) > 2 || !inView(road.points, 150)) continue;
     let started = false;
     for (const [x, y] of road.points) {
       const point = toMinimap(x, y);
@@ -260,11 +301,19 @@ function drawMinimap() {
   }
   context.stroke();
 
-  context.fillStyle = '#d7c5a4';
-  for (const building of gameData.buildings?.buildings || []) {
-    traceLocal(building.footprint, true);
-    context.fill();
+  const nearbyBuildings = world.city?.entryIndex?.query(player.x, playerWorldY, radius + 100)
+    || (gameData.buildings?.buildings || []);
+  context.beginPath();
+  for (const item of nearbyBuildings) {
+    const building = item.entry || item;
+    const points = building.footprint || building.points;
+    if (!points?.length) continue;
+    // The minimap is a navigation overview, not a survey drawing. Rectangles
+    // keep it responsive; the full map and 3D inspector use exact footprints.
+    appendLocalOverview(points, true, item.bounds || null, Infinity);
   }
+  context.fillStyle = '#d7c5a4';
+  context.fill();
 
   if (!state.photoMode) {
     for (const mission of missions) {
@@ -557,7 +606,7 @@ function selectLocation(location) {
   const osm = location.osmId || location.osm_id;
   const height = Number(location.height);
   ui.locationMeta.textContent = `${kind}${osm ? ` · OSM ${osm}` : ''}${height ? ` · height ${Math.round(height)} m` : ''}`;
-  const status = location.dataStatus || location.source || 'Loaded map feature';
+  const status = location.dataStatus || location.heightSource || location.source || 'Loaded map feature';
   const estimatedNote = location.heightEstimated && !status.toLowerCase().includes('estimated') ? ' · height estimated' : '';
   ui.locationSource.textContent = `${status}${estimatedNote}`;
 }
@@ -584,6 +633,7 @@ function focusLocation(location) {
   state.orbitYaw = 0.65;
   state.orbitPitch = 0.62;
   state.orbitDistance = clamp(span * 1.8 + 35, 45, 180);
+  world.city?.updateBuildingLod({ x: location.x, y: location.y }, true);
   updateCameraModeUI();
   showToast(`Focused: ${location.name || 'map position'}`);
 }
@@ -614,7 +664,16 @@ function pickBuilding(event) {
   raycaster.near = 0;
   raycaster.far = Infinity;
   const hits = raycaster.intersectObjects(world.getPickableBuildings(), false);
-  if (hits.length) selectLocation(world.getBuildingInfo(hits[0].object));
+  if (hits.length) {
+    // Detailed LOD and the all-building mesh occupy the same surface. Prefer
+    // the detailed hit when both are effectively coincident, so inspection does
+    // not randomly fall back to the compact mesh's generic metadata.
+    const detailedHit = hits.find((hit) => (
+      !hit.object.userData.isBuildingLod && hit.distance <= hits[0].distance + 1.5
+    ));
+    const hit = detailedHit || hits[0];
+    selectLocation(world.getBuildingInfo(hit.object, hit.faceIndex));
+  }
 }
 
 function updatePlayer(dt) {
@@ -677,6 +736,7 @@ function updateCamera(dt) {
     );
     camera.position.lerp(desired, 1 - Math.exp(-dt * 10));
     camera.lookAt(state.orbitTarget);
+    world.city?.updateBuildingLod(state.orbitTarget);
   } else {
     const offset = new THREE.Vector3(
       Math.sin(state.yaw) * 5.8,
@@ -695,7 +755,7 @@ function updateCamera(dt) {
       raycaster.set(eye, direction);
       raycaster.near = 0;
       raycaster.far = length;
-      const hits = raycaster.intersectObjects(world.getPickableBuildings(), false);
+      const hits = raycaster.intersectObjects(world.getCameraObstacles(), false);
       if (hits.length && hits[0].distance < length) {
         desired.copy(eye).addScaledVector(direction, Math.max(0.8, hits[0].distance - 0.35));
       }
@@ -719,6 +779,12 @@ function updateCamera(dt) {
 function animate(time) {
   requestAnimationFrame(animate);
   if (!renderer || !world) return;
+  // Do not render the full scene behind the start screen. This keeps the start
+  // button responsive and avoids paying for frames the player cannot see yet.
+  if (!state.started) {
+    state.lastTime = time;
+    return;
+  }
   const dt = Math.min(0.05, (time - state.lastTime) / 1000 || 0.016);
   state.lastTime = time;
   state.elapsed += dt;

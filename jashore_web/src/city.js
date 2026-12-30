@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { createOsmBuilding } from './osmBuildings.js';
+import { createLowPolyBuildings } from './buildingMesh.js';
 import { box, createTree, makeTextSprite, material } from './models.js';
 import {
   boundsOverlap,
   cleanPolygon,
   clamp,
+  createSpatialIndex,
   footprintContains,
   polygonBounds,
   polygonCentroid,
@@ -30,6 +32,7 @@ const AREA_COLORS = {
 };
 
 const idOf = (entry) => String(entry.osmId ?? entry.osm_id ?? entry.id ?? '');
+const colliderKey = (entry) => String(entry.id || idOf(entry));
 const pointsOf = (entry) => cleanPolygon(entry.footprint || entry.points);
 const centerOf = (entry) => {
   const points = pointsOf(entry);
@@ -37,13 +40,23 @@ const centerOf = (entry) => {
   return { x: Number(entry.x) || 0, y: Number(entry.y) || 0 };
 };
 
-function areaMesh(points, category, y = 0.025) {
+function areaMesh(points, category, holes = [], y = 0.025) {
   const shape = new THREE.Shape();
   points.forEach(([x, yCoord], index) => {
     if (index === 0) shape.moveTo(x, yCoord);
     else shape.lineTo(x, yCoord);
   });
   shape.closePath();
+  for (const hole of holes || []) {
+    if (!hole?.length) continue;
+    const path = new THREE.Path();
+    hole.forEach(([x, yCoord], index) => {
+      if (index === 0) path.moveTo(x, yCoord);
+      else path.lineTo(x, yCoord);
+    });
+    path.closePath();
+    shape.holes.push(path);
+  }
   const geometry = new THREE.ShapeGeometry(shape);
   geometry.rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(
@@ -82,7 +95,7 @@ function addArea(group, entry, features, ids, { label = false } = {}) {
   if (!points || (id && ids.has(id))) return null;
   if (id) ids.add(id);
   const category = entry.category || entry.tags?.leisure || entry.tags?.amenity || 'area';
-  const mesh = areaMesh(points, category);
+  const mesh = areaMesh(points, category, entry.holes || []);
   mesh.userData.area = {
     id: entry.id || id,
     osmId: entry.osmId ?? entry.osm_id,
@@ -104,13 +117,14 @@ function addArea(group, entry, features, ids, { label = false } = {}) {
   return feature;
 }
 
-function registerBuilding(group, entry, city, { illustrative = false, active = true, context = false } = {}) {
+function registerBuilding(group, entry, city, { illustrative = false, active = true, context = false, registerCollider = true } = {}) {
   const building = group.userData.building;
   if (!building) return;
   const points = cleanPolygon(building.footprint);
-  if (points) {
+  const key = colliderKey(building);
+  if (registerCollider && points && !city.colliderIds.has(key)) {
     city.colliders.push({
-      id: building.id,
+      id: key,
       points,
       bounds: polygonBounds(points),
       height: building.height,
@@ -118,62 +132,22 @@ function registerBuilding(group, entry, city, { illustrative = false, active = t
       context,
       source: building.source,
     });
+    city.colliderIds.add(key);
   }
+  let cameraSurfaceRegistered = false;
   group.traverse((object) => {
     if (!object.isMesh) return;
     object.userData.building = building;
     object.userData.context = context;
-    city.buildingMeshes.push(object);
-    city.cameraObstacles.push(object);
+    if (!city.buildingMeshes.includes(object)) city.buildingMeshes.push(object);
+    // Windows, parapets and other small details are pickable, but raycasting
+    // all of them for the third-person camera every frame is needlessly costly.
+    // The first mesh is the primary extrusion/base for each registered group.
+    if (!cameraSurfaceRegistered) {
+      if (!city.cameraObstacles.includes(object)) city.cameraObstacles.push(object);
+      cameraSurfaceRegistered = true;
+    }
   });
-}
-
-function createSchematicLandmark(entry, index) {
-  const group = new THREE.Group();
-  const center = centerOf(entry);
-  group.position.copy(worldVector(center.x, center.y));
-  const category = entry.category || 'civic';
-  const width = category === 'airport' ? 62 : category === 'hospital' ? 32 : category === 'market' ? 26 : 22;
-  const depth = category === 'airport' ? 38 : category === 'hospital' ? 24 : category === 'market' ? 18 : 18;
-  const height = category === 'airport' ? 4 : category === 'hospital' ? 15 : category === 'market' ? 6 : 8 + (index % 3) * 2;
-  const palette = [0xb98568, 0x8da5a4, 0xc5b49a, 0x9c8c7a];
-  const base = box(width, height, depth, palette[index % palette.length]);
-  base.position.y = height / 2;
-  group.add(base);
-  const roof = box(width + 1, 0.8, depth + 1, 0x5c6261);
-  roof.position.y = height + 0.4;
-  group.add(roof);
-  const windowMaterial = material(0x9ed5dc, { emissive: 0x4c8792, emissiveIntensity: 0.25, roughness: 0.3 });
-  for (const x of [-width * 0.25, width * 0.25]) {
-    const windowMesh = new THREE.Mesh(new THREE.BoxGeometry(2, 1.5, 0.15), windowMaterial);
-    windowMesh.position.set(x, height * 0.58, depth / 2 + 0.09);
-    windowMesh.userData.detail = true;
-    group.add(windowMesh);
-  }
-  const title = entry.hero_title || entry.name || 'Landmark';
-  const label = makeTextSprite(`${title} · schematic`);
-  label.position.set(0, height + 7, 0);
-  label.scale.set(30, 7.5, 1);
-  group.add(label);
-  const footprint = rectanglePoints(center.x, center.y, width, depth);
-  const building = {
-    id: entry.id || `schematic_${index}`,
-    osmId: entry.osm_id,
-    name: title,
-    nameBn: entry.name_bn || '',
-    category,
-    x: center.x,
-    y: center.y,
-    footprint,
-    height,
-    heightEstimated: true,
-    dataStatus: 'Illustrative schematic · no mapped building footprint',
-    source: 'Procedural placeholder; not survey data',
-    illustrativeDetails: true,
-  };
-  group.userData.building = building;
-  group.traverse((object) => { if (object.isMesh) object.userData.building = building; });
-  return group;
 }
 
 function createPark(entry, index) {
@@ -209,12 +183,25 @@ function createPoiMarker(entry, index) {
     label.scale.set(17, 4.25, 1);
     group.add(label);
   }
-  group.userData.poi = { id: entry.id, name: entry.name, index };
+  group.userData.poi = {
+    id: entry.id, name: entry.name, index,
+    osmId: entry.osmId ?? entry.osm_id,
+    source: entry.source,
+    dataStatus: entry.dataStatus || (entry.footprint ? 'OSM mapped area' : 'OSM point; no mapped building footprint'),
+  };
   return group;
 }
 
 function isWaterPoint(data, x, y) {
   return (data.water?.waterbodies || []).some((body) => (
+    body.points?.length >= 3 && pointInPolygon(x, y, body.points)
+  ));
+}
+
+function makeWaterTest(data) {
+  const bodies = data.water?.waterbodies || [];
+  const index = createSpatialIndex(bodies, (body) => polygonBounds(body.points), 300);
+  return (x, y) => index.query(x, y).some((body) => (
     body.points?.length >= 3 && pointInPolygon(x, y, body.points)
   ));
 }
@@ -232,6 +219,7 @@ function createContextBuildings(scene, data, city) {
   const roads = (data.roads?.roads || []).filter((road) => road.points?.length > 2 && (road.rank ?? 4) <= 3);
   const palette = [0x9c8c7a, 0xb98568, 0x8da5a4, 0xc5b49a];
   let created = 0;
+  const waterTest = city.waterTest || ((x, y) => isWaterPoint(data, x, y));
   for (let attempt = 0; attempt < 500 && created < 70 && roads.length; attempt += 1) {
     const road = roads[Math.floor(random() * roads.length)];
     const pointIndex = Math.floor(random() * (road.points.length - 1));
@@ -248,8 +236,10 @@ function createContextBuildings(scene, data, city) {
     const depth = 8 + random() * 12;
     const footprint = rectanglePoints(x, y, width, depth);
     const bounds = polygonBounds(footprint);
-    const blocked = city.colliders.some((collider) => collider.active !== false && boundsOverlap(bounds, collider.bounds, 0.05));
-    if (blocked || isWaterPoint(data, x, y)) continue;
+    const candidates = city.colliderIndex?.queryBounds(bounds) || [];
+    const blocked = candidates.some((collider) => collider.active !== false && boundsOverlap(bounds, collider.bounds, 0.05))
+      || city.colliders.some((collider) => collider.context && boundsOverlap(bounds, collider.bounds, 0.05));
+    if (blocked || waterTest(x, y)) continue;
     const height = 5 + random() * 15;
     const buildingGroup = new THREE.Group();
     buildingGroup.position.copy(worldVector(x, y));
@@ -282,86 +272,193 @@ function createContextBuildings(scene, data, city) {
   return group;
 }
 
-export function createCityLayers(scene, data) {
+export function createCityLayers(scene, data, { focus = null } = {}) {
+  const realBuildings = data.buildings?.buildings || [];
   const city = {
     areaGroup: new THREE.Group(),
     buildingGroup: new THREE.Group(),
     contextGroup: null,
     colliders: [],
+    colliderIds: new Set(),
+    colliderIndex: null,
     buildingMeshes: [],
     cameraObstacles: [],
     areaFeatures: [],
-    realBuildingCount: data.buildings?.buildings?.length || 0,
+    buildingEntries: realBuildings,
+    buildingMeta: [],
+    entryIndex: null,
+    detailed: new Map(),
+    lowBuildingMesh: null,
+    waterTest: null,
+    realBuildingCount: realBuildings.length,
     renderedBuildingCount: 0,
   };
   city.areaGroup.name = 'OSM_Mapped_Areas';
   city.buildingGroup.name = 'OSM_Buildings_and_Landmarks';
   scene.add(city.areaGroup, city.buildingGroup);
-  const areaIds = new Set();
 
+  const buildingMeta = realBuildings.map((entry, index) => {
+    const points = pointsOf(entry);
+    const bounds = points ? polygonBounds(points) : null;
+    const center = bounds ? polygonCentroid(points) : {
+      x: Number(entry.x) || 0,
+      y: Number(entry.y) || 0,
+    };
+    return { entry, index, points, bounds, center };
+  });
+  city.buildingMeta = buildingMeta;
+  city.entryIndex = createSpatialIndex(buildingMeta, (item) => item.bounds, 300);
+  const metaById = new Map(buildingMeta.map((item) => [idOf(item.entry), item]));
+
+  // Collision data is independent of the detailed render LOD. Every valid
+  // footprint gets one collider, while only a small nearby set gets meshes.
+  for (const item of buildingMeta) {
+    if (!item.points || !item.bounds) continue;
+    const key = colliderKey(item.entry);
+    if (city.colliderIds.has(key)) continue;
+    city.colliders.push({
+      id: key,
+      points: item.points,
+      bounds: item.bounds,
+      height: Number(item.entry.height) || 7,
+      active: true,
+      context: false,
+      source: item.entry.source,
+    });
+    city.colliderIds.add(key);
+  }
+  city.colliderIndex = createSpatialIndex(city.colliders, (collider) => collider.bounds, 200);
+  city.waterTest = makeWaterTest(data);
+
+  const areaIds = new Set();
   for (const feature of data.areas?.features || []) addArea(city.areaGroup, feature, city.areaFeatures, areaIds);
   const heroes = data.landmarks?.heroes || [];
   const secondary = data.landmarks?.secondary || [];
+  const realIds = new Set(realBuildings.map((entry) => idOf(entry)));
+  const byOsm = new Map(realBuildings.map((entry) => [idOf(entry), entry]));
   // Some landmark ways are campus/open-ground polygons. Preserve them as areas,
   // not as solid building extrusions.
   for (const entry of [...heroes, ...secondary]) {
     const id = idOf(entry);
-    if (!entry.footprint?.length || areaIds.has(id)) continue;
-    const realBuilding = (data.buildings?.buildings || []).some((building) => idOf(building) === id);
-    if (!realBuilding) addArea(city.areaGroup, entry, city.areaFeatures, areaIds, { label: heroes.includes(entry) });
+    if (!entry.footprint?.length || areaIds.has(id) || realIds.has(id)) continue;
+    addArea(city.areaGroup, entry, city.areaFeatures, areaIds, { label: heroes.includes(entry) });
   }
 
-  const realBuildings = data.buildings?.buildings || [];
-  const byOsm = new Map(realBuildings.map((entry) => [idOf(entry), entry]));
-  const rendered = new Set();
-  const renderedFootprints = [];
-  const renderReal = (entry, index, label = '', showLabel = false) => {
-    if (!entry || rendered.has(idOf(entry))) return false;
-    const points = pointsOf(entry);
-    if (!points) return false;
-    const bounds = polygonBounds(points);
-    if (renderedFootprints.some((other) => boundsOverlap(bounds, other, 0.82))) return false;
-    const group = createOsmBuilding(entry, index, { label, showLabel });
-    if (!group.children.length) return false;
+  const removeFrom = (array, object) => {
+    const index = array.indexOf(object);
+    if (index >= 0) array.splice(index, 1);
+  };
+  const renderDetailed = (item, label = '', showLabel = false, persistent = false) => {
+    if (!item?.points) return null;
+    const id = idOf(item.entry);
+    const existing = city.detailed.get(id);
+    if (existing) {
+      existing.persistent ||= persistent;
+      return existing.group;
+    }
+    const group = createOsmBuilding(item.entry, item.index, { label, showLabel });
+    if (!group.children.length) return null;
     city.buildingGroup.add(group);
-    registerBuilding(group, entry, city);
-    rendered.add(idOf(entry));
-    renderedFootprints.push(bounds);
-    city.renderedBuildingCount += 1;
-    return true;
+    registerBuilding(group, item.entry, city, { registerCollider: false });
+    city.detailed.set(id, { group, item, persistent });
+    city.renderedBuildingCount = city.detailed.size;
+    return group;
+  };
+  const removeDetailed = (id) => {
+    const record = city.detailed.get(id);
+    if (!record || record.persistent) return;
+    city.buildingGroup.remove(record.group);
+    record.group.traverse((object) => {
+      if (!object.isMesh) return;
+      removeFrom(city.buildingMeshes, object);
+      removeFrom(city.cameraObstacles, object);
+    });
+    city.detailed.delete(id);
+    city.renderedBuildingCount = city.detailed.size;
+  };
+  const updateDetailed = (focusPoint, radius = 650) => {
+    const x = Number(focusPoint?.x) || 0;
+    const y = Number(focusPoint?.y) || 0;
+    const candidates = city.entryIndex.query(x, y, radius)
+      .filter((item) => item.points)
+      .sort((a, b) => (
+        Math.hypot(a.center.x - x, a.center.y - y)
+        - Math.hypot(b.center.x - x, b.center.y - y)
+      ));
+    const desired = new Set();
+    for (const [id, record] of city.detailed) {
+      if (record.persistent) desired.add(id);
+    }
+    let nearbyCount = 0;
+    for (const item of candidates) {
+      const id = idOf(item.entry);
+      if (desired.has(id)) continue;
+      if (nearbyCount >= 48) break;
+      desired.add(id);
+      nearbyCount += 1;
+    }
+    for (const id of [...city.detailed.keys()]) {
+      const record = city.detailed.get(id);
+      if (!record.persistent && !desired.has(id)) removeDetailed(id);
+    }
+    for (const id of desired) {
+      if (!city.detailed.has(id)) renderDetailed(metaById.get(id));
+    }
+    city.renderedBuildingCount = city.detailed.size;
+  };
+  let lastLodUpdate = 0;
+  city.updateBuildingLod = (position, force = false) => {
+    const now = Date.now();
+    if (!force && now - lastLodUpdate < 700) return;
+    lastLodUpdate = now;
+    const y = position.z === undefined ? Number(position.y) || 0 : -position.z;
+    updateDetailed({ x: position.x, y }, 650);
   };
 
   heroes.forEach((entry, index) => {
-    const real = byOsm.get(idOf(entry));
-    if (real && entry.category !== 'park') {
-      renderReal(real, index, entry.hero_title || entry.name, true);
-    } else if (entry.hero_style === 'town_hall') {
-      // Town Hall Maydan is mapped open ground in this extract. Do not fill its
-      // polygon with a solid city block.
+    const id = idOf(entry);
+    const real = byOsm.get(id);
+    const item = real ? metaById.get(id) : null;
+    if (entry.hero_style === 'town_hall' && entry.category === 'civic') {
+      // Town Hall Maydan is mapped open ground, not a solid city block.
       addArea(city.areaGroup, entry, city.areaFeatures, areaIds, { label: true });
-    } else if (entry.footprint?.length) {
-      // The area was already added above; a sign identifies the named place
-      // without pretending the campus boundary is a building.
-      if (entry.category === 'park') city.buildingGroup.add(createPark(entry, index));
-      else city.buildingGroup.add(createPoiMarker(entry, index));
-    } else if (entry.category === 'park') {
+    } else if (real && entry.category !== 'park' && item) {
+      renderDetailed(item, entry.hero_title || entry.name, true, true);
+    } else if (entry.hero_style === 'town_hall') {
+      addArea(city.areaGroup, entry, city.areaFeatures, areaIds, { label: true });
+    } else if (entry.footprint?.length && entry.category === 'park') {
       city.buildingGroup.add(createPark(entry, index));
     } else {
-      const schematic = createSchematicLandmark(entry, index);
-      city.buildingGroup.add(schematic);
-      registerBuilding(schematic, entry, city, { illustrative: true });
+      // No footprint means no building mass. Keep the curated place as a marker
+      // (or the already-added mapped area) instead of inventing a structure.
+      city.buildingGroup.add(createPoiMarker(entry, index));
     }
   });
 
   secondary.forEach((entry, index) => {
     const real = byOsm.get(idOf(entry));
-    if (real) renderReal(real, index + heroes.length, entry.name, false);
-    else if (!entry.footprint?.length && entry.name) city.buildingGroup.add(createPoiMarker(entry, index));
+    if (!real && !entry.footprint?.length && entry.name && entry.showMarker !== false) {
+      city.buildingGroup.add(createPoiMarker(entry, index));
+    }
   });
 
-  // Include every non-duplicate building-tagged record in the supplied extract.
-  realBuildings.forEach((entry, index) => renderReal(entry, index + heroes.length + secondary.length));
+  const initialFocus = focus || heroes.find((entry) => entry.hero_style === 'town_hall') || heroes[0] || { x: 0, y: 0 };
+  updateDetailed(initialFocus, 700);
+
+  if (data.buildingsMesh) {
+    try {
+      const lowMesh = createLowPolyBuildings(data.buildingsMesh, realBuildings);
+      if (lowMesh) {
+        city.lowBuildingMesh = lowMesh;
+        scene.add(lowMesh);
+      }
+    } catch (error) {
+      console.warn('Could not create the all-building LOD mesh; using detailed LOD fallback.', error);
+    }
+  }
+
   city.contextGroup = createContextBuildings(scene, data, city);
+  city.colliderIndex = createSpatialIndex(city.colliders, (collider) => collider.bounds, 200);
   return city;
 }
 
@@ -374,9 +471,13 @@ export function createCityVegetation(scene, data, city) {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  const blocked = (x, y, radius = 2) => city.colliders.some((collider) => (
-    collider.active !== false && footprintContains(x, y, collider.points, radius)
-  )) || isWaterPoint(data, x, y);
+  const waterTest = city.waterTest || ((x, y) => isWaterPoint(data, x, y));
+  const blocked = (x, y, radius = 2) => {
+    const candidates = city.colliderIndex?.query(x, y, radius) || city.colliders;
+    return candidates.some((collider) => (
+      collider.active !== false && footprintContains(x, y, collider.points, radius)
+    )) || waterTest(x, y);
+  };
   let trees = 0;
   for (const area of city.areaFeatures) {
     if (!['park', 'garden', 'sports'].includes(area.category) || trees >= 90) continue;

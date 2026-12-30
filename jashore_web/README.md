@@ -29,17 +29,29 @@ the production bundle in `dist/`.
 
 ## Data scope and accuracy
 
-The supplied extract contains **50 building-tagged OSM ways**, not every building
-in Jashore. Only those building-tagged ways are extruded as OSM buildings. The
-additional `public/data/areas.json` file contains **55 mapped area polygons** for
-schools, parks, grounds, and similar features.
+The compact fallback in `public/data` contains **50 building-tagged OSM ways**
+and **55 mapped area polygons**. The optional full extract in
+`public/full-data` contains **93,381 building polygon parts**, **1,365 water
+polygons**, **172 area polygons**, and **2,818 road parts** for the requested
+BBBike bbox. It is an OSM-derived visualization dataset, not a complete survey.
 
-OSM has no height or `building:levels` tags in this extract. Building heights,
-facade windows, rooftop equipment, and other small details are therefore
-**illustrative estimates**, not surveyed measurements. Landmark ways that are
-campus/open-ground polygons remain area polygons rather than solid building
-blocks. The optional **Context** layer adds deterministic procedural massing;
-it is off by default, is labeled illustrative, and is never survey data.
+The full extract has no direct OSM height tags; 6 buildings use
+`building:levels`, and the remaining heights are illustrative estimates. All
+height estimates are labeled in `heightSource`/`heightEstimated`. Facade windows,
+rooftop equipment, vegetation, and other small details are illustrative, not
+surveyed measurements. Landmark ways that are campus/open-ground polygons remain
+area polygons rather than solid building blocks. Point-only places are markers,
+not invented buildings. The optional **Context** layer adds deterministic
+procedural massing; it is off by default, is labeled illustrative, and is never
+survey data.
+
+### One-file full dataset download
+
+`google_drive/jashore_complete_osm.zip` contains the original GeoPackage, the
+browser-ready `public/full-data` directory, attribution, checksums, and usage
+notes. Extract `public/full-data` into `jashore_web/public/full-data` to enable
+the full dataset; the app detects it automatically and otherwise uses the compact
+fallback. No code execution is needed to open the raw GeoPackage in a GIS app.
 
 To regenerate the area layer from the bundled raw extract:
 

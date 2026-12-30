@@ -108,6 +108,9 @@ Packaged/
 *.7z
 *.tar.gz
 
+# Generated full OSM browser extract; distribute as a ZIP instead of Git.
+jashore_web/public/full-data/
+
 # OS generated files
 .DS_Store
 .DS_Store?

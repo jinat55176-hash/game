@@ -162,3 +162,59 @@ export function rectanglePoints(x, y, width, depth) {
     [x - width / 2, y + depth / 2],
   ];
 }
+
+/**
+ * A small uniform-grid index for collision, vegetation and nearby LOD queries.
+ * Items are inserted into every cell their bounds touch, so large polygons are
+ * not missed when a query point lies near an edge.
+ */
+export function createSpatialIndex(items, getBounds, cellSize = 250) {
+  const cells = new Map();
+  const size = Math.max(1, cellSize);
+  const key = (x, y) => `${x},${y}`;
+  const eachCell = (bounds, callback) => {
+    if (!bounds) return;
+    const minX = Math.floor(bounds.minX / size);
+    const maxX = Math.floor(bounds.maxX / size);
+    const minY = Math.floor(bounds.minY / size);
+    const maxY = Math.floor(bounds.maxY / size);
+    for (let x = minX; x <= maxX; x += 1) {
+      for (let y = minY; y <= maxY; y += 1) callback(key(x, y));
+    }
+  };
+  items.forEach((item, index) => {
+    const bounds = getBounds(item, index);
+    eachCell(bounds, (cell) => {
+      if (!cells.has(cell)) cells.set(cell, []);
+      cells.get(cell).push(item);
+    });
+  });
+  const queryCells = (minX, maxX, minY, maxY) => {
+    const found = new Set();
+    for (let x = minX; x <= maxX; x += 1) {
+      for (let y = minY; y <= maxY; y += 1) {
+        const cell = cells.get(key(x, y));
+        if (cell) for (const item of cell) found.add(item);
+      }
+    }
+    return [...found];
+  };
+  return {
+    cells,
+    cellSize: size,
+    query(x, y, radius = 0) {
+      const r = Math.max(0, radius);
+      return queryCells(
+        Math.floor((x - r) / size), Math.floor((x + r) / size),
+        Math.floor((y - r) / size), Math.floor((y + r) / size),
+      );
+    },
+    queryBounds(bounds) {
+      if (!bounds) return [];
+      return queryCells(
+        Math.floor(bounds.minX / size), Math.floor(bounds.maxX / size),
+        Math.floor(bounds.minY / size), Math.floor(bounds.maxY / size),
+      );
+    },
+  };
+}

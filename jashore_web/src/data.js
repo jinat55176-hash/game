@@ -1,34 +1,94 @@
-export const WORLD_BOUNDS = Object.freeze({
+export let WORLD_BOUNDS = Object.freeze({
   minX: -6200,
   maxX: 4400,
   minY: -3400,
   maxY: 4300,
 });
 
-export const WORLD_CENTER = Object.freeze({
+export let WORLD_CENTER = Object.freeze({
   x: (WORLD_BOUNDS.minX + WORLD_BOUNDS.maxX) / 2,
   y: (WORLD_BOUNDS.minY + WORLD_BOUNDS.maxY) / 2,
 });
 
 async function fetchJson(path, optional = false) {
-  const response = await fetch(path);
-  if (!response.ok) {
+  try {
+    const response = await fetch(path);
+    if (!response.ok) {
+      if (optional) return null;
+      throw new Error(`Could not load ${path} (${response.status})`);
+    }
+    // Vite's SPA fallback returns HTML with HTTP 200 for missing files. Treat
+    // that as a missing optional dataset rather than trying to parse it as JSON.
+    if (!/json/i.test(response.headers.get('content-type') || '')) {
+      if (optional) return null;
+      throw new Error(`Could not load ${path} (expected JSON)`);
+    }
+    return await response.json();
+  } catch (error) {
     if (optional) return null;
-    throw new Error(`Could not load ${path} (${response.status})`);
+    throw error;
   }
-  return response.json();
+}
+
+async function fetchBinary(path, optional = false) {
+  try {
+    const response = await fetch(path);
+    if (!response.ok || (optional && /text\/html/i.test(response.headers.get('content-type') || ''))) {
+      if (optional) return null;
+      throw new Error(`Could not load ${path} (${response.status})`);
+    }
+    return await response.arrayBuffer();
+  } catch (error) {
+    if (optional) return null;
+    throw error;
+  }
+}
+
+async function loadDataset(root, optional = false) {
+  const [landmarks, roads, water, geography, buildings, areas, buildingsMesh] = await Promise.all([
+    fetchJson(`${root}/landmarks.json`, optional),
+    fetchJson(`${root}/roads.json`, optional),
+    fetchJson(`${root}/water.json`, optional),
+    fetchJson(`${root}/geography.json`, optional),
+    fetchJson(`${root}/buildings.json`, optional),
+    fetchJson(`${root}/areas.json`, true),
+    fetchBinary(`${root}/buildings_mesh.bin`, true),
+  ]);
+  if (optional && (!landmarks || !roads || !water || !geography || !buildings)) return null;
+  return { landmarks, roads, water, geography, buildings, areas, buildingsMesh };
+}
+
+function finalizeWorldData(data) {
+  const { geography, buildings } = data;
+  if (geography?.bounds) {
+    const bounds = geography.bounds;
+    if ([bounds.xmin, bounds.xmax, bounds.ymin, bounds.ymax].every(Number.isFinite)) {
+      WORLD_BOUNDS = Object.freeze({
+        minX: Number(bounds.xmin), maxX: Number(bounds.xmax),
+        minY: Number(bounds.ymin), maxY: Number(bounds.ymax),
+      });
+      WORLD_CENTER = Object.freeze({
+        x: (WORLD_BOUNDS.minX + WORLD_BOUNDS.maxX) / 2,
+        y: (WORLD_BOUNDS.minY + WORLD_BOUNDS.maxY) / 2,
+      });
+    }
+  }
+  // Source metadata is shared at payload level to keep the full extract compact.
+  for (const building of buildings?.buildings || []) {
+    if (!building.source) building.source = buildings.source;
+  }
+  return data;
 }
 
 export async function loadWorldData() {
-  const [landmarks, roads, water, geography, buildings, areas] = await Promise.all([
-    fetchJson('/data/landmarks.json'),
-    fetchJson('/data/roads.json'),
-    fetchJson('/data/water.json'),
-    fetchJson('/data/geography.json'),
-    fetchJson('/data/buildings.json'),
-    fetchJson('/data/areas.json', true),
-  ]);
-  return { landmarks, roads, water, geography, buildings, areas };
+  // Large generated extracts live in an ignored directory so the repository
+  // remains lightweight. The portable ZIP contains this same directory.
+  const fullManifest = await fetchJson('/full-data/manifest.json', true);
+  if (fullManifest) {
+    const fullData = await loadDataset('/full-data', true);
+    if (fullData) return finalizeWorldData(fullData);
+  }
+  return finalizeWorldData(await loadDataset('/data', false));
 }
 
 // Keep the original loader name available to tools that use the scaffold.

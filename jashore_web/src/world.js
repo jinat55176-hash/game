@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { WORLD_CENTER } from './data.js';
+import { WORLD_BOUNDS, WORLD_CENTER } from './data.js';
 import { createCityLayers, createCityVegetation } from './city.js';
 import {
+  createSpatialIndex,
   distanceToPolygon,
   footprintContains,
   polygonBounds,
@@ -19,20 +20,22 @@ const worldVector = (x, y, height = 0) => new THREE.Vector3(x, height, -y);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 function createCollisionSystem(colliders) {
-  const activeColliders = () => colliders.filter((collider) => collider.active !== false);
+  const index = createSpatialIndex(colliders, (collider) => collider.bounds, 200);
+  const nearby = (x, y, radius = 0) => index.query(x, y, radius)
+    .filter((collider) => collider.active !== false);
   const blocked = (x, z, radius = 0.45) => {
     const y = -z;
-    return activeColliders().some((collider) => footprintContains(x, y, collider.points, radius));
+    return nearby(x, y, radius).some((collider) => footprintContains(x, y, collider.points, radius));
   };
   const collisionCount = (x, z, radius = 0.45) => {
     const y = -z;
-    return activeColliders().reduce((count, collider) => (
+    return nearby(x, y, radius).reduce((count, collider) => (
       count + (footprintContains(x, y, collider.points, radius) ? 1 : 0)
     ), 0);
   };
   const clearance = (x, z) => {
     const y = -z;
-    return activeColliders().reduce((minimum, collider) => (
+    return nearby(x, y, 300).reduce((minimum, collider) => (
       Math.min(minimum, distanceToPolygon(x, y, collider.points))
     ), Infinity);
   };
@@ -44,7 +47,7 @@ function createCollisionSystem(colliders) {
       if (t > 1 - ignoreEnd) continue;
       const x = from.x + (to.x - from.x) * t;
       const y = from.y + (to.y - from.y) * t;
-      if (activeColliders().some((collider) => footprintContains(x, y, collider.points, radius))) return true;
+      if (nearby(x, y, radius).some((collider) => footprintContains(x, y, collider.points, radius))) return true;
     }
     return false;
   };
@@ -230,7 +233,9 @@ function createGroundTexture() {
 }
 
 function createGround(scene) {
-  const geometry = new THREE.PlaneGeometry(10600, 7700, 48, 36);
+  const width = WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX;
+  const depth = WORLD_BOUNDS.maxY - WORLD_BOUNDS.minY;
+  const geometry = new THREE.PlaneGeometry(width, depth, 48, 36);
   geometry.rotateX(-Math.PI / 2);
   const positions = geometry.getAttribute('position');
   const colors = [];
@@ -246,9 +251,11 @@ function createGround(scene) {
   }
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
+  const texture = createGroundTexture();
+  texture.repeat.set(width / 66, depth / 64);
   const ground = new THREE.Mesh(
     geometry,
-    new THREE.MeshStandardMaterial({ vertexColors: true, map: createGroundTexture(), roughness: 1, metalness: 0 }),
+    new THREE.MeshStandardMaterial({ vertexColors: true, map: texture, roughness: 1, metalness: 0 }),
   );
   ground.position.set(WORLD_CENTER.x, 0, -WORLD_CENTER.y);
   ground.receiveShadow = true;
@@ -361,6 +368,16 @@ function createWater(scene, waterData) {
       else shape.lineTo(x, y);
     });
     shape.closePath();
+    for (const hole of body.holes || []) {
+      if (!hole?.length) continue;
+      const path = new THREE.Path();
+      hole.forEach(([x, y], index) => {
+        if (index === 0) path.moveTo(x, y);
+        else path.lineTo(x, y);
+      });
+      path.closePath();
+      shape.holes.push(path);
+    }
     const geometry = new THREE.ShapeGeometry(shape);
     geometry.rotateX(-Math.PI / 2);
     bodyGeometries.push(geometry);
@@ -410,6 +427,7 @@ function beaconPosition(mission, landmarks, buildingData) {
   // Campus and open-ground ways are not solid buildings. Their objective can
   // sit at the mapped place center without being trapped inside a wall.
   if (!isMappedBuilding && entry.footprint?.length) return worldVector(entry.x, entry.y, 0.2);
+  if (!entry.footprint?.length) return worldVector(entry.x, entry.y, 0.2);
 
   const points = entry.footprint || [];
   const bounds = polygonBounds(points);
@@ -467,7 +485,7 @@ function createBeacon(mission, index, position) {
 
 export function createWorld(scene, data, missions) {
   createGround(scene);
-  const city = createCityLayers(scene, data);
+  const city = createCityLayers(scene, data, { focus: missions[0] });
   const majorRoads = createRoads(scene, data.roads);
   createWater(scene, data.water);
   createCityVegetation(scene, data, city);
@@ -539,6 +557,8 @@ export function createWorld(scene, data, missions) {
     colliders: city.colliders,
     buildingMeshes: city.buildingMeshes,
     cameraObstacles: city.cameraObstacles,
+    lowBuildingMesh: city.lowBuildingMesh,
+    buildingEntries: city.buildingEntries,
     contextGroup: city.contextGroup,
     isPositionBlocked: collision.blocked,
     movePlayer: collision.move,
@@ -549,15 +569,26 @@ export function createWorld(scene, data, missions) {
         if (collider.context) collider.active = Boolean(visible);
       }
     },
+    getCameraObstacles() {
+      return city.cameraObstacles.filter((mesh) => mesh.visible && (!mesh.userData.context || city.contextGroup?.visible));
+    },
     getPickableBuildings() {
-      return city.buildingMeshes.filter((mesh) => mesh.visible && (!mesh.userData.context || city.contextGroup.visible));
+      const meshes = city.buildingMeshes.filter((mesh) => mesh.visible && (!mesh.userData.context || city.contextGroup?.visible));
+      if (city.lowBuildingMesh?.visible) {
+        meshes.push(...(city.lowBuildingMesh.userData.meshes || []).filter((mesh) => mesh.visible));
+      }
+      return meshes;
     },
     setDetailVisible(visible) {
       for (const mesh of city.buildingMeshes) {
         if (mesh.userData.detail) mesh.visible = Boolean(visible);
       }
     },
-    getBuildingInfo(object) {
+    getBuildingInfo(object, faceIndex) {
+      if (object?.userData?.isBuildingLod && Number.isInteger(faceIndex)) {
+        const id = object.userData.buildingIds?.[faceIndex];
+        return city.buildingEntries[id] || null;
+      }
       return object?.userData?.building || object?.parent?.userData?.building || null;
     },
     setMissionStates(activeId, completed) {
@@ -574,6 +605,7 @@ export function createWorld(scene, data, missions) {
       }
     },
     update(dt, elapsed) {
+      city.updateBuildingLod(player.position);
       for (const npc of npcs) {
         const angle = npc.phase + elapsed * npc.speed;
         const x = npc.center.x + Math.cos(angle) * npc.radius;

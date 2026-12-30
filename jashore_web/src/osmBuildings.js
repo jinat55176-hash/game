@@ -7,13 +7,23 @@ const WALL_COLORS = [0xc5b49a, 0xb98568, 0x8da5a4, 0xd0c2a5, 0x9c8c7a, 0x7f9b9b]
 const ROOF_COLORS = [0x6e5142, 0x596b70, 0x7b6654, 0x4f5e63];
 const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 
-function footprintShape(points) {
+function footprintShape(points, holes = []) {
   const shape = new THREE.Shape();
   points.forEach(([x, y], index) => {
     if (index === 0) shape.moveTo(x, y);
     else shape.lineTo(x, y);
   });
   shape.closePath();
+  for (const hole of holes) {
+    if (!hole?.length) continue;
+    const path = new THREE.Path();
+    hole.forEach(([x, y], index) => {
+      if (index === 0) path.moveTo(x, y);
+      else path.lineTo(x, y);
+    });
+    path.closePath();
+    shape.holes.push(path);
+  }
   return shape;
 }
 
@@ -136,12 +146,13 @@ function addFacadeDetails(group, entry, points, height, index) {
 export function createOsmBuilding(entry, index, { label = '', showLabel = false } = {}) {
   const points = cleanPolygon(entry.footprint || entry.points);
   if (!points) return new THREE.Group();
-  const height = clamp(Number(entry.height) || 7, 3, 80);
+  const holes = (entry.holes || []).map((hole) => cleanPolygon(hole)).filter(Boolean);
+  const height = clamp(Number(entry.height) || 7, 3, 200);
   const group = new THREE.Group();
   const osmId = entry.osmId ?? entry.osm_id ?? entry.id ?? index;
   group.name = `OSM_Building_${osmId}`;
 
-  const geometry = new THREE.ExtrudeGeometry(footprintShape(points), {
+  const geometry = new THREE.ExtrudeGeometry(footprintShape(points, holes), {
     depth: height,
     steps: 1,
     bevelEnabled: false,
@@ -149,12 +160,17 @@ export function createOsmBuilding(entry, index, { label = '', showLabel = false 
   });
   geometry.rotateX(-Math.PI / 2);
   geometry.computeVertexNormals();
-  const wall = material(WALL_COLORS[index % WALL_COLORS.length], { roughness: 0.88 });
-  const roof = material(ROOF_COLORS[index % ROOF_COLORS.length], { roughness: 0.92 });
+  const wall = material(WALL_COLORS[index % WALL_COLORS.length], {
+    roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  });
+  const roof = material(ROOF_COLORS[index % ROOF_COLORS.length], {
+    roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  });
   // ExtrudeGeometry uses material 0 for the cap and material 1 for the walls.
   const mesh = new THREE.Mesh(geometry, [roof, wall]);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
+  mesh.renderOrder = 1;
   group.add(mesh);
 
   const outlinePoints = points.map(([x, y]) => new THREE.Vector3(x, height + 0.08, -y));
@@ -195,9 +211,11 @@ export function createOsmBuilding(entry, index, { label = '', showLabel = false 
     x: centroid.x,
     y: centroid.y,
     footprint: points,
+    holes,
     height,
     heightEstimated: Boolean(entry.heightEstimated),
-    dataStatus: entry.heightEstimated ? 'OSM footprint · estimated height' : 'OSM footprint',
+    heightSource: entry.heightSource || '',
+    dataStatus: entry.heightSource || (entry.heightEstimated ? 'OSM footprint · estimated height' : 'OSM footprint'),
     source: entry.source || 'OpenStreetMap contributors, ODbL 1.0',
     illustrativeDetails: true,
   };
