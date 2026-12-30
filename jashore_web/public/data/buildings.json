@@ -1,0 +1,1736 @@
+{
+  "source": "OpenStreetMap contributors, ODbL 1.0",
+  "heightNote": "OSM footprints are preserved. Heights are illustrative estimates because this extract has no height or building:levels tags.",
+  "buildings": [
+    {
+      "id": "osm_way_268854344",
+      "osmId": 268854344,
+      "name": "Monihar",
+      "nameBn": "",
+      "category": "cinema",
+      "buildingType": "yes",
+      "x": 1344.4,
+      "y": -415.9,
+      "footprint": [
+        [
+          1347.6,
+          -377.6
+        ],
+        [
+          1381.5,
+          -405.1
+        ],
+        [
+          1341.1,
+          -454.1
+        ],
+        [
+          1307.3,
+          -426.6
+        ]
+      ],
+      "height": 9.0,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_268890378",
+      "osmId": 268890378,
+      "name": "Fire Service",
+      "nameBn": "",
+      "category": "fire",
+      "buildingType": "yes",
+      "x": -3.2,
+      "y": -424.3,
+      "footprint": [
+        [
+          -19.9,
+          -428.4
+        ],
+        [
+          -18.7,
+          -416.8
+        ],
+        [
+          13.5,
+          -420.2
+        ],
+        [
+          12.2,
+          -431.8
+        ]
+      ],
+      "height": 10.4,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_269778443",
+      "osmId": 269778443,
+      "name": "Police Outpost",
+      "nameBn": "",
+      "category": "police",
+      "buildingType": "yes",
+      "x": -802.0,
+      "y": -1843.7,
+      "footprint": [
+        [
+          -822.8,
+          -1850.1
+        ],
+        [
+          -800.6,
+          -1863.9
+        ],
+        [
+          -781.2,
+          -1835.0
+        ],
+        [
+          -800.8,
+          -1823.4
+        ]
+      ],
+      "height": 10.6,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_269778451",
+      "osmId": 269778451,
+      "name": "Tasbir Mohol",
+      "nameBn": "",
+      "category": "cinema",
+      "buildingType": "yes",
+      "x": -20.9,
+      "y": -98.5,
+      "footprint": [
+        [
+          -41.1,
+          -82.8
+        ],
+        [
+          4.4,
+          -95.2
+        ],
+        [
+          0.1,
+          -110.9
+        ],
+        [
+          -13.1,
+          -107.3
+        ],
+        [
+          -15.0,
+          -114.2
+        ],
+        [
+          -21.1,
+          -112.5
+        ],
+        [
+          -19.9,
+          -108.0
+        ],
+        [
+          -46.1,
+          -100.8
+        ]
+      ],
+      "height": 12.6,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_270534184",
+      "osmId": 270534184,
+      "name": "Public Library, Jessore",
+      "nameBn": "",
+      "category": "civic",
+      "buildingType": "yes",
+      "x": 1191.3,
+      "y": -921.2,
+      "footprint": [
+        [
+          1180.9,
+          -900.8
+        ],
+        [
+          1208.8,
+          -906.4
+        ],
+        [
+          1201.7,
+          -941.7
+        ],
+        [
+          1173.8,
+          -936.1
+        ]
+      ],
+      "height": 8.0,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_270538277",
+      "osmId": 270538277,
+      "name": "Shiv Mondir",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": -594.5,
+      "y": -2267.7,
+      "footprint": [
+        [
+          -614.7,
+          -2252.0
+        ],
+        [
+          -571.6,
+          -2248.7
+        ],
+        [
+          -574.4,
+          -2286.7
+        ],
+        [
+          -616.4,
+          -2286.1
+        ],
+        [
+          -617.5,
+          -2271.1
+        ]
+      ],
+      "height": 9.2,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_438489163",
+      "osmId": 438489163,
+      "name": "Baitul Mamun Masjid",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": 1213.3,
+      "y": 196.4,
+      "footprint": [
+        [
+          1207.1,
+          187.7
+        ],
+        [
+          1219.3,
+          187.5
+        ],
+        [
+          1219.6,
+          205.2
+        ],
+        [
+          1207.4,
+          205.4
+        ]
+      ],
+      "height": 11.6,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_439535356",
+      "osmId": 439535356,
+      "name": "Golpata Hotel Jessore",
+      "nameBn": "",
+      "category": "hotel",
+      "buildingType": "yes",
+      "x": -361.9,
+      "y": -619.3,
+      "footprint": [
+        [
+          -367.9,
+          -622.5
+        ],
+        [
+          -358.2,
+          -624.8
+        ],
+        [
+          -356.0,
+          -616.1
+        ],
+        [
+          -365.8,
+          -613.8
+        ]
+      ],
+      "height": 12.0,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_532688824",
+      "osmId": 532688824,
+      "name": "Malanchi Bazar মালঞ্চী বাজার",
+      "nameBn": "",
+      "category": "market",
+      "buildingType": "yes",
+      "x": -4250.8,
+      "y": -3381.5,
+      "footprint": [
+        [
+          -4240.7,
+          -3381.2
+        ],
+        [
+          -4249.3,
+          -3371.6
+        ],
+        [
+          -4260.9,
+          -3381.8
+        ],
+        [
+          -4252.2,
+          -3391.4
+        ]
+      ],
+      "height": 5.0,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_532689092",
+      "osmId": 532689092,
+      "name": "Jama Masjid krncabati কৃঞ্চবাটি জামে মসজিদ",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": -3148.1,
+      "y": -2560.2,
+      "footprint": [
+        [
+          -3148.5,
+          -2567.0
+        ],
+        [
+          -3154.8,
+          -2562.8
+        ],
+        [
+          -3146.9,
+          -2553.5
+        ],
+        [
+          -3141.4,
+          -2557.4
+        ]
+      ],
+      "height": 8.0,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_532857521",
+      "osmId": 532857521,
+      "name": "Raihan Cottage রায়হান কুটির",
+      "nameBn": "",
+      "category": "hotel",
+      "buildingType": "yes",
+      "x": -623.8,
+      "y": -1413.7,
+      "footprint": [
+        [
+          -614.9,
+          -1412.2
+        ],
+        [
+          -629.9,
+          -1406.7
+        ],
+        [
+          -632.8,
+          -1415.0
+        ],
+        [
+          -617.4,
+          -1420.6
+        ]
+      ],
+      "height": 13.2,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_532858320",
+      "osmId": 532858320,
+      "name": "Joyoti Hotel",
+      "nameBn": "",
+      "category": "hotel",
+      "buildingType": "yes",
+      "x": -500.7,
+      "y": -910.3,
+      "footprint": [
+        [
+          -494.8,
+          -906.6
+        ],
+        [
+          -497.1,
+          -917.8
+        ],
+        [
+          -506.6,
+          -914.7
+        ],
+        [
+          -503.4,
+          -902.9
+        ]
+      ],
+      "height": 12.0,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_532860303",
+      "osmId": 532860303,
+      "name": "Jessore Zilla School Mosque",
+      "nameBn": "যশোর জিলা স্কুল মসজিদ",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": -465.1,
+      "y": -607.5,
+      "footprint": [
+        [
+          -477.1,
+          -617.7
+        ],
+        [
+          -468.7,
+          -593.0
+        ],
+        [
+          -461.5,
+          -595.4
+        ],
+        [
+          -460.5,
+          -592.5
+        ],
+        [
+          -453.1,
+          -595.0
+        ],
+        [
+          -462.5,
+          -622.6
+        ]
+      ],
+      "height": 11.6,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_532861511",
+      "osmId": 532861511,
+      "name": "Jessore Collectorate Mosque",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": -198.4,
+      "y": 68.4,
+      "footprint": [
+        [
+          -209.7,
+          50.4
+        ],
+        [
+          -211.4,
+          85.1
+        ],
+        [
+          -186.8,
+          86.4
+        ],
+        [
+          -185.4,
+          51.1
+        ]
+      ],
+      "height": 11.6,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_532863681",
+      "osmId": 532863681,
+      "name": "Hotel Max হোটেল ম্যাক্স",
+      "nameBn": "",
+      "category": "hotel",
+      "buildingType": "yes",
+      "x": -28.6,
+      "y": 160.2,
+      "footprint": [
+        [
+          -25.8,
+          168.0
+        ],
+        [
+          -25.0,
+          152.6
+        ],
+        [
+          -31.2,
+          152.3
+        ],
+        [
+          -32.1,
+          167.6
+        ]
+      ],
+      "height": 13.2,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_532864626",
+      "osmId": 532864626,
+      "name": "Daratana Jame Masjid",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": 77.7,
+      "y": 186.4,
+      "footprint": [
+        [
+          69.0,
+          200.5
+        ],
+        [
+          69.5,
+          171.4
+        ],
+        [
+          86.4,
+          172.4
+        ],
+        [
+          86.1,
+          201.3
+        ]
+      ],
+      "height": 10.4,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_532864751",
+      "osmId": 532864751,
+      "name": "Hotel Sonali",
+      "nameBn": "",
+      "category": "hotel",
+      "buildingType": "yes",
+      "x": -2.1,
+      "y": 199.2,
+      "footprint": [
+        [
+          -4.1,
+          183.5
+        ],
+        [
+          -9.5,
+          213.2
+        ],
+        [
+          -0.2,
+          214.9
+        ],
+        [
+          5.2,
+          185.2
+        ]
+      ],
+      "height": 15.6,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_532877248",
+      "osmId": 532877248,
+      "name": "Midtown Hotel মিডটাউন হোটেল",
+      "nameBn": "",
+      "category": "hotel",
+      "buildingType": "yes",
+      "x": 314.8,
+      "y": 46.8,
+      "footprint": [
+        [
+          305.0,
+          34.7
+        ],
+        [
+          306.1,
+          58.8
+        ],
+        [
+          324.5,
+          57.5
+        ],
+        [
+          322.8,
+          44.7
+        ],
+        [
+          317.9,
+          35.4
+        ]
+      ],
+      "height": 12.0,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_532899971",
+      "osmId": 532899971,
+      "name": "Hotel Shams International, Jessore",
+      "nameBn": "",
+      "category": "hotel",
+      "buildingType": "yes",
+      "x": 1059.8,
+      "y": -285.4,
+      "footprint": [
+        [
+          1058.0,
+          -273.7
+        ],
+        [
+          1049.0,
+          -290.3
+        ],
+        [
+          1061.7,
+          -297.0
+        ],
+        [
+          1070.6,
+          -280.5
+        ]
+      ],
+      "height": 15.6,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_532901560",
+      "osmId": 532901560,
+      "name": "Bus Stand Jame Masjid বাস্ট্যান্ড জামে মসজিদ",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": 1208.8,
+      "y": -325.6,
+      "footprint": [
+        [
+          1190.6,
+          -339.7
+        ],
+        [
+          1193.1,
+          -322.8
+        ],
+        [
+          1189.7,
+          -322.3
+        ],
+        [
+          1192.0,
+          -307.0
+        ],
+        [
+          1228.0,
+          -312.3
+        ],
+        [
+          1226.8,
+          -320.2
+        ],
+        [
+          1224.3,
+          -319.8
+        ],
+        [
+          1220.7,
+          -344.2
+        ]
+      ],
+      "height": 8.0,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_532902089",
+      "osmId": 532902089,
+      "name": "হোটেল নাইচ",
+      "nameBn": "",
+      "category": "hotel",
+      "buildingType": "yes",
+      "x": 1228.0,
+      "y": -295.2,
+      "footprint": [
+        [
+          1222.2,
+          -282.0
+        ],
+        [
+          1232.0,
+          -281.2
+        ],
+        [
+          1233.7,
+          -308.9
+        ],
+        [
+          1223.5,
+          -309.2
+        ]
+      ],
+      "height": 13.2,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_533132177",
+      "osmId": 533132177,
+      "name": "Building 533132177",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": -3396.6,
+      "y": 3788.3,
+      "footprint": [
+        [
+          -3401.3,
+          3795.3
+        ],
+        [
+          -3401.4,
+          3781.4
+        ],
+        [
+          -3391.9,
+          3781.3
+        ],
+        [
+          -3391.7,
+          3795.2
+        ]
+      ],
+      "height": 9.2,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_533132222",
+      "osmId": 533132222,
+      "name": "Signal Mosque সংকেত মসজিদ",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": -3163.8,
+      "y": 3633.2,
+      "footprint": [
+        [
+          -3173.8,
+          3656.3
+        ],
+        [
+          -3172.4,
+          3609.9
+        ],
+        [
+          -3153.7,
+          3610.4
+        ],
+        [
+          -3154.8,
+          3648.1
+        ],
+        [
+          -3164.6,
+          3647.8
+        ],
+        [
+          -3164.8,
+          3656.5
+        ]
+      ],
+      "height": 10.4,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_533133078",
+      "osmId": 533133078,
+      "name": "যশোর সেনানিবাস রেলওয়ে স্টেশন",
+      "nameBn": "",
+      "category": "yes",
+      "buildingType": "yes",
+      "x": -2669.9,
+      "y": 2665.6,
+      "footprint": [
+        [
+          -2683.5,
+          2678.0
+        ],
+        [
+          -2663.3,
+          2648.2
+        ],
+        [
+          -2656.3,
+          2652.9
+        ],
+        [
+          -2663.7,
+          2663.9
+        ],
+        [
+          -2659.1,
+          2667.1
+        ],
+        [
+          -2665.4,
+          2676.5
+        ],
+        [
+          -2669.5,
+          2673.7
+        ],
+        [
+          -2675.8,
+          2683.1
+        ]
+      ],
+      "height": 9.4,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_533293735",
+      "osmId": 533293735,
+      "name": "জেল রোড জামে মসজিদ, যশোর।",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": 390.6,
+      "y": 762.9,
+      "footprint": [
+        [
+          378.4,
+          757.0
+        ],
+        [
+          377.8,
+          768.5
+        ],
+        [
+          402.8,
+          768.9
+        ],
+        [
+          403.4,
+          756.9
+        ]
+      ],
+      "height": 11.6,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_533294305",
+      "osmId": 533294305,
+      "name": "Board Market বোর্ড বাজার",
+      "nameBn": "",
+      "category": "market",
+      "buildingType": "yes",
+      "x": 450.4,
+      "y": 1296.5,
+      "footprint": [
+        [
+          446.5,
+          1300.0
+        ],
+        [
+          454.4,
+          1300.0
+        ],
+        [
+          454.4,
+          1292.9
+        ],
+        [
+          446.5,
+          1292.9
+        ]
+      ],
+      "height": 6.2,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_533294739",
+      "osmId": 533294739,
+      "name": "New Market Mashjid",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": 378.1,
+      "y": 1358.3,
+      "footprint": [
+        [
+          368.5,
+          1351.3
+        ],
+        [
+          368.1,
+          1364.8
+        ],
+        [
+          387.8,
+          1365.4
+        ],
+        [
+          388.2,
+          1351.8
+        ]
+      ],
+      "height": 11.6,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_533295544",
+      "osmId": 533295544,
+      "name": "Sohag Counter Jessore New Market",
+      "nameBn": "",
+      "category": "transport",
+      "buildingType": "yes",
+      "x": 419.9,
+      "y": 1489.5,
+      "footprint": [
+        [
+          423.9,
+          1492.9
+        ],
+        [
+          415.8,
+          1492.6
+        ],
+        [
+          415.9,
+          1486.1
+        ],
+        [
+          423.9,
+          1486.3
+        ]
+      ],
+      "height": 7.0,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_533295672",
+      "osmId": 533295672,
+      "name": "Kismat Nawapara Jama Masjid কিসমত নওয়াপাড়া জামে মসজিদ",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": 392.1,
+      "y": 1964.5,
+      "footprint": [
+        [
+          386.5,
+          1972.5
+        ],
+        [
+          398.3,
+          1972.1
+        ],
+        [
+          397.8,
+          1956.4
+        ],
+        [
+          385.8,
+          1957.3
+        ]
+      ],
+      "height": 8.0,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_533296022",
+      "osmId": 533296022,
+      "name": "ম‌ন‌োহরপুর বাজার, যশ‌োরে।",
+      "nameBn": "",
+      "category": "market",
+      "buildingType": "yes",
+      "x": 433.9,
+      "y": 2256.4,
+      "footprint": [
+        [
+          426.9,
+          2248.1
+        ],
+        [
+          440.2,
+          2247.0
+        ],
+        [
+          440.9,
+          2264.2
+        ],
+        [
+          427.7,
+          2265.9
+        ]
+      ],
+      "height": 7.4,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_533305317",
+      "osmId": 533305317,
+      "name": "Nuton Khairtola Jame Mosjid",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": -1884.7,
+      "y": 1803.5,
+      "footprint": [
+        [
+          -1888.6,
+          1810.8
+        ],
+        [
+          -1889.3,
+          1805.4
+        ],
+        [
+          -1890.8,
+          1804.5
+        ],
+        [
+          -1891.4,
+          1803.2
+        ],
+        [
+          -1890.1,
+          1801.1
+        ],
+        [
+          -1890.2,
+          1797.3
+        ],
+        [
+          -1879.1,
+          1796.2
+        ],
+        [
+          -1877.9,
+          1809.9
+        ]
+      ],
+      "height": 9.2,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_535146943",
+      "osmId": 535146943,
+      "name": "Building 535146943",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": 6263.0,
+      "y": -4051.5,
+      "footprint": [
+        [
+          6269.8,
+          -4045.3
+        ],
+        [
+          6268.3,
+          -4059.0
+        ],
+        [
+          6256.1,
+          -4057.7
+        ],
+        [
+          6257.5,
+          -4044.0
+        ]
+      ],
+      "height": 11.6,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_535152410",
+      "osmId": 535152410,
+      "name": "রাজারহাট চামড়ার বাজার",
+      "nameBn": "",
+      "category": "market",
+      "buildingType": "yes",
+      "x": 3881.1,
+      "y": -2737.5,
+      "footprint": [
+        [
+          3869.1,
+          -2710.3
+        ],
+        [
+          3851.8,
+          -2738.5
+        ],
+        [
+          3895.2,
+          -2764.7
+        ],
+        [
+          3910.4,
+          -2735.0
+        ]
+      ],
+      "height": 7.4,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_535171572",
+      "osmId": 535171572,
+      "name": "Mobilefairbd.com",
+      "nameBn": "",
+      "category": "market",
+      "buildingType": "yes",
+      "x": 3029.7,
+      "y": -2378.5,
+      "footprint": [
+        [
+          3022.6,
+          -2367.6
+        ],
+        [
+          3023.0,
+          -2389.7
+        ],
+        [
+          3036.8,
+          -2389.5
+        ],
+        [
+          3036.5,
+          -2367.3
+        ]
+      ],
+      "height": 5.0,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_535171958",
+      "osmId": 535171958,
+      "name": "Raghunath Bigrah Mandir",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": 2748.6,
+      "y": -2208.6,
+      "footprint": [
+        [
+          2743.1,
+          -2202.6
+        ],
+        [
+          2756.1,
+          -2205.5
+        ],
+        [
+          2754.1,
+          -2214.6
+        ],
+        [
+          2741.0,
+          -2211.8
+        ]
+      ],
+      "height": 10.4,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_535172010",
+      "osmId": 535172010,
+      "name": "Jora Shiv Mandir",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": 2459.0,
+      "y": -2122.9,
+      "footprint": [
+        [
+          2457.5,
+          -2117.3
+        ],
+        [
+          2455.1,
+          -2127.2
+        ],
+        [
+          2460.5,
+          -2128.4
+        ],
+        [
+          2462.9,
+          -2118.6
+        ]
+      ],
+      "height": 10.4,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_535175765",
+      "osmId": 535175765,
+      "name": "Siddikia Jame Masjid",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": 1384.8,
+      "y": -971.1,
+      "footprint": [
+        [
+          1381.3,
+          -965.3
+        ],
+        [
+          1378.7,
+          -974.4
+        ],
+        [
+          1388.2,
+          -977.0
+        ],
+        [
+          1390.8,
+          -967.9
+        ]
+      ],
+      "height": 9.2,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_558214908",
+      "osmId": 558214908,
+      "name": "Building 558214908",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": -530.9,
+      "y": -947.3,
+      "footprint": [
+        [
+          -541.0,
+          -936.9
+        ],
+        [
+          -519.5,
+          -938.2
+        ],
+        [
+          -520.7,
+          -957.8
+        ],
+        [
+          -542.2,
+          -956.6
+        ]
+      ],
+      "height": 8.0,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_572013150",
+      "osmId": 572013150,
+      "name": "BADC Mosque",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": 1002.2,
+      "y": 1227.8,
+      "footprint": [
+        [
+          997.7,
+          1221.6
+        ],
+        [
+          995.2,
+          1231.0
+        ],
+        [
+          1006.7,
+          1234.0
+        ],
+        [
+          1009.2,
+          1224.9
+        ],
+        [
+          1009.2,
+          1224.7
+        ]
+      ],
+      "height": 10.4,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_572815551",
+      "osmId": 572815551,
+      "name": "বাইতুল আরাফাত জামে মসজিদ",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": -1677.4,
+      "y": -79.8,
+      "footprint": [
+        [
+          -1682.4,
+          -73.3
+        ],
+        [
+          -1673.8,
+          -72.4
+        ],
+        [
+          -1672.4,
+          -86.4
+        ],
+        [
+          -1680.9,
+          -87.3
+        ]
+      ],
+      "height": 11.6,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_573402392",
+      "osmId": 573402392,
+      "name": "Muslim Academy",
+      "nameBn": "",
+      "category": "education",
+      "buildingType": "yes",
+      "x": -344.6,
+      "y": 168.8,
+      "footprint": [
+        [
+          -370.4,
+          187.5
+        ],
+        [
+          -316.8,
+          184.7
+        ],
+        [
+          -318.6,
+          150.1
+        ],
+        [
+          -328.6,
+          150.6
+        ],
+        [
+          -327.4,
+          173.8
+        ],
+        [
+          -362.5,
+          175.6
+        ],
+        [
+          -363.7,
+          151.3
+        ],
+        [
+          -372.3,
+          151.7
+        ]
+      ],
+      "height": 10.0,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_573402396",
+      "osmId": 573402396,
+      "name": "Badshah Faisal Islami Institute",
+      "nameBn": "",
+      "category": "education",
+      "buildingType": "yes",
+      "x": -345.4,
+      "y": -77.3,
+      "footprint": [
+        [
+          -356.7,
+          -102.2
+        ],
+        [
+          -345.3,
+          -50.1
+        ],
+        [
+          -334.2,
+          -52.5
+        ],
+        [
+          -345.6,
+          -104.6
+        ]
+      ],
+      "height": 10.0,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_573402548",
+      "osmId": 573402548,
+      "name": "Building 573402548",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": -389.4,
+      "y": -158.7,
+      "footprint": [
+        [
+          -396.6,
+          -145.0
+        ],
+        [
+          -378.0,
+          -148.2
+        ],
+        [
+          -382.2,
+          -172.3
+        ],
+        [
+          -400.9,
+          -169.1
+        ]
+      ],
+      "height": 8.0,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_573402587",
+      "osmId": 573402587,
+      "name": "Nabakishalay Pre-Cadet Nursery School",
+      "nameBn": "",
+      "category": "education",
+      "buildingType": "yes",
+      "x": -247.1,
+      "y": -476.1,
+      "footprint": [
+        [
+          -263.0,
+          -466.2
+        ],
+        [
+          -242.8,
+          -471.7
+        ],
+        [
+          -239.0,
+          -458.4
+        ],
+        [
+          -228.1,
+          -461.4
+        ],
+        [
+          -235.3,
+          -487.1
+        ],
+        [
+          -240.1,
+          -485.8
+        ],
+        [
+          -242.3,
+          -493.8
+        ],
+        [
+          -258.2,
+          -489.4
+        ],
+        [
+          -255.6,
+          -480.4
+        ],
+        [
+          -266.2,
+          -477.5
+        ]
+      ],
+      "height": 13.6,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_573402740",
+      "osmId": 573402740,
+      "name": "স্টেডিয়ামপাড়া জামে মসজিদ",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": -967.2,
+      "y": -145.4,
+      "footprint": [
+        [
+          -972.9,
+          -137.8
+        ],
+        [
+          -961.2,
+          -137.9
+        ],
+        [
+          -961.3,
+          -153.1
+        ],
+        [
+          -973.1,
+          -153.0
+        ]
+      ],
+      "height": 8.0,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_573402966",
+      "osmId": 573402966,
+      "name": "Building 573402966",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": -854.9,
+      "y": -413.4,
+      "footprint": [
+        [
+          -867.0,
+          -403.2
+        ],
+        [
+          -842.9,
+          -403.1
+        ],
+        [
+          -842.8,
+          -419.3
+        ],
+        [
+          -850.1,
+          -419.4
+        ],
+        [
+          -850.1,
+          -423.6
+        ],
+        [
+          -866.9,
+          -423.6
+        ]
+      ],
+      "height": 10.4,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_573942068",
+      "osmId": 573942068,
+      "name": "Ghop Nowapara Road Mosque",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": -188.7,
+      "y": 779.7,
+      "footprint": [
+        [
+          -195.6,
+          783.3
+        ],
+        [
+          -181.2,
+          781.9
+        ],
+        [
+          -181.7,
+          776.1
+        ],
+        [
+          -196.2,
+          777.6
+        ]
+      ],
+      "height": 8.0,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_575184089",
+      "osmId": 575184089,
+      "name": "Colectoret School",
+      "nameBn": "",
+      "category": "education",
+      "buildingType": "yes",
+      "x": -81.0,
+      "y": -135.8,
+      "footprint": [
+        [
+          -109.9,
+          -164.9
+        ],
+        [
+          -96.0,
+          -104.8
+        ],
+        [
+          -52.1,
+          -113.7
+        ],
+        [
+          -54.0,
+          -121.8
+        ],
+        [
+          -90.1,
+          -114.2
+        ],
+        [
+          -101.4,
+          -166.7
+        ]
+      ],
+      "height": 11.2,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_1014314509",
+      "osmId": 1014314509,
+      "name": "Sudhir Ghosh Temple",
+      "nameBn": "",
+      "category": "worship",
+      "buildingType": "yes",
+      "x": 548.5,
+      "y": -66.3,
+      "footprint": [
+        [
+          554.5,
+          -58.9
+        ],
+        [
+          548.5,
+          -75.8
+        ],
+        [
+          542.5,
+          -73.7
+        ],
+        [
+          548.4,
+          -56.8
+        ]
+      ],
+      "height": 9.2,
+      "heightEstimated": true,
+      "roofShape": null
+    },
+    {
+      "id": "osm_way_1567612775",
+      "osmId": 1567612775,
+      "name": "ABU ZAFOR SORDAR MARKET",
+      "nameBn": "",
+      "category": "market",
+      "buildingType": "commercial",
+      "x": 932.0,
+      "y": 1202.2,
+      "footprint": [
+        [
+          922.9,
+          1210.0
+        ],
+        [
+          934.9,
+          1213.0
+        ],
+        [
+          938.8,
+          1213.2
+        ],
+        [
+          935.4,
+          1208.1
+        ],
+        [
+          935.7,
+          1205.5
+        ],
+        [
+          936.6,
+          1201.7
+        ],
+        [
+          939.0,
+          1202.2
+        ],
+        [
+          939.7,
+          1198.8
+        ],
+        [
+          941.1,
+          1194.8
+        ],
+        [
+          937.1,
+          1193.4
+        ],
+        [
+          932.3,
+          1192.3
+        ],
+        [
+          928.6,
+          1191.3
+        ]
+      ],
+      "height": 8.6,
+      "heightEstimated": true,
+      "roofShape": null
+    }
+  ]
+}

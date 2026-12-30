@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101b24" />
+    <title>Jashore Open World — Driving Prototype</title>
+  </head>
+  <body>
+    <canvas id="game-canvas" aria-label="Jashore 3D game world"></canvas>
+
+    <div id="loading" class="overlay loading-screen">
+      <div class="loading-card">
+        <div class="eyebrow">JASHORE / BROWSER PROTOTYPE</div>
+        <h1>Loading the city…</h1>
+        <p>Roads, water and landmarks are being prepared from the supplied map data.</p>
+        <div class="loading-bar"><span></span></div>
+      </div>
+    </div>
+
+    <div id="start-screen" class="overlay start-screen hidden">
+      <div class="start-card">
+        <div class="eyebrow">JASHORE / PHASE 1 PLAYABLE PROTOTYPE</div>
+        <h1>যশোর <span>Open World</span></h1>
+        <p class="lead">Explore mapped Jashore on foot or by car. Original arcade driving, third-person cameras and OSM-derived streets.</p>
+        <div class="start-features">
+          <span>OSM-derived city layers</span><span>Third-person driving</span><span>Photography missions</span>
+        </div>
+        <button id="start-button" class="primary-button">Enter Jashore <span>→</span></button>
+        <p class="fine-print">Browser prototype · mapped geometry is partial · heights and small details are estimated</p>
+      </div>
+    </div>
+
+    <div id="hud" class="hud hidden">
+      <header class="topbar game-ui">
+        <div class="brand"><strong>JASHORE</strong><span>OPEN WORLD / PHASE 1</span></div>
+        <div class="top-actions">
+          <button id="drive-button" class="icon-button" title="Enter or exit the player vehicle (C)"><span id="drive-label">Drive</span> <kbd>C</kbd></button>
+          <button id="map-button" class="icon-button" title="Open comprehensive map (M)">Map <kbd>M</kbd></button>
+          <button id="orbit-button" class="icon-button" title="Orbit camera (O)">Orbit <kbd>O</kbd></button>
+          <button id="satellite-button" class="icon-button" title="Satellite view (V)">Satellite <kbd>V</kbd></button>
+          <button id="context-button" class="icon-button" title="Toggle explicitly illustrative context massing">Context <span id="context-status">off</span></button>
+          <button id="graphics-button" class="icon-button" title="Cycle graphics quality">Balanced</button>
+          <button id="photo-button" class="icon-button accent" title="Toggle photography mode (P)">Photo <kbd>P</kbd></button>
+          <button id="album-button" class="icon-button" title="Photo album">Album <span id="album-count">0</span></button>
+          <button id="help-button" class="icon-button round" title="Help (H)">?</button>
+        </div>
+      </header>
+
+      <aside id="mission-panel" class="mission-panel game-ui">
+        <div class="panel-kicker"><span class="live-dot"></span> ACTIVE PHOTO MISSION</div>
+        <h2 id="mission-title">Town Hall</h2>
+        <p id="mission-description">Travel to the glowing landmark.</p>
+        <div class="mission-meta"><span id="mission-distance">— m</span><span id="mission-score">Score 0</span></div>
+        <div class="progress-track"><span id="mission-progress"></span></div>
+        <div class="mission-foot"><span id="mission-count">0 / 4 complete</span><span id="photo-status">Find the beacon</span></div>
+      </aside>
+
+      <div id="mission-list" class="mission-list game-ui" aria-label="Mission list"></div>
+
+      <aside id="vehicle-panel" class="vehicle-panel game-ui hidden" aria-live="polite">
+        <div class="panel-kicker">PLAYER VEHICLE / ARCADE</div>
+        <div class="vehicle-readout"><span id="vehicle-speed">0</span><small>km/h</small><span id="vehicle-gear">N</span></div>
+        <p id="vehicle-status">Arcade drive · C to exit</p>
+      </aside>
+
+      <div class="minimap-wrap game-ui">
+        <canvas id="minimap" width="180" height="180"></canvas>
+        <span class="minimap-label">JASHORE</span>
+      </div>
+
+      <div class="controls-hint game-ui"><kbd>WASD</kbd> move/drive <kbd>C</kbd> car <kbd>Space</kbd> handbrake <kbd>drag</kbd> look <kbd>O</kbd> orbit <kbd>V</kbd> satellite <kbd>P</kbd> photo <kbd>M</kbd> map</div>
+      <div id="camera-mode-label" class="camera-mode-label game-ui">WALK · drag to look</div>
+      <aside id="location-card" class="location-card game-ui hidden" aria-live="polite">
+        <button id="location-close" class="location-close" title="Close inspector">×</button>
+        <div class="eyebrow">SELECTED OBJECT</div>
+        <h3 id="location-name">Building</h3>
+        <p id="location-meta"></p>
+        <p id="location-source"></p>
+        <button id="focus-button" class="secondary-button">Focus camera</button>
+      </aside>
+      <div id="crosshair" class="crosshair game-ui">+</div>
+      <div id="toast" class="toast" role="status"></div>
+    </div>
+
+    <div id="photo-overlay" class="photo-overlay hidden">
+      <div class="viewfinder"><i></i><i></i><i></i><i></i></div>
+      <div class="photo-topline"><span class="record-dot"></span> PHOTOGRAPHY MODE <span id="photo-mode-distance"></span></div>
+      <div class="photo-bottomline"><span>Center the glowing objective</span><button id="capture-button" class="primary-button">Capture photo <kbd>E</kbd></button><button id="exit-photo-button" class="secondary-button">Exit P</button></div>
+    </div>
+    <div id="photo-flash"></div>
+
+    <div id="map-modal" class="modal hidden">
+      <div class="modal-card map-card">
+        <div class="modal-header"><div><div class="eyebrow">JASHORE / CARTOGRAPHY</div><h2>Comprehensive city map</h2></div><button class="close-button" data-close="map-modal">×</button></div>
+        <div class="map-layout">
+          <div class="map-canvas-wrap"><canvas id="full-map" width="1400" height="1000"></canvas></div>
+          <aside class="map-sidebar">
+            <label class="map-search-label" for="map-search">Find a place or building</label>
+            <input id="map-search" class="map-search" type="search" placeholder="Search Jashore…" autocomplete="off" />
+            <div id="map-results" class="map-results" aria-label="Map search results"></div>
+            <fieldset class="map-layers">
+              <legend>Layers</legend>
+              <label><input id="layer-roads" type="checkbox" checked /> Roads</label>
+              <label><input id="layer-water" type="checkbox" checked /> Water</label>
+              <label><input id="layer-areas" type="checkbox" checked /> Mapped areas</label>
+              <label><input id="layer-buildings" type="checkbox" checked /> Buildings</label>
+              <label><input id="layer-labels" type="checkbox" checked /> Labels</label>
+              <label><input id="layer-context" type="checkbox" /> Illustrative context</label>
+            </fieldset>
+            <p id="map-status" class="map-status"></p>
+          </aside>
+        </div>
+        <div class="map-legend"><span><i class="legend-dot gold"></i> Photo mission</span><span><i class="legend-dot blue"></i> Water</span><span><i class="legend-dot white"></i> You</span><span id="map-unlock-label">All loaded layers visible</span></div>
+        <p class="map-coverage-note">Accuracy note: the supplied OSM extract is partial. Only building-tagged ways are extruded; unmapped context is optional and labeled illustrative.</p>
+      </div>
+    </div>
+
+    <div id="album-modal" class="modal hidden">
+      <div class="modal-card album-card">
+        <div class="modal-header"><div><div class="eyebrow">JASHORE / FIELD NOTES</div><h2>Photo album</h2></div><button class="close-button" data-close="album-modal">×</button></div>
+        <div id="album-grid" class="album-grid"></div>
+      </div>
+    </div>
+
+    <div id="help-modal" class="modal hidden">
+      <div class="modal-card help-card">
+        <div class="modal-header"><div><div class="eyebrow">JASHORE / FIELD GUIDE</div><h2>How to play</h2></div><button class="close-button" data-close="help-modal">×</button></div>
+        <div class="help-grid">
+          <section><h3>Explore</h3><p><kbd>WASD</kbd> or arrow keys to move. Hold <kbd>Shift</kbd> to sprint. Drag to look; use <kbd>O</kbd> for orbit and <kbd>V</kbd> for satellite view. Mouse wheel zooms in those views.</p></section>
+          <section><h3>Drive</h3><p>Walk near the parked car and press <kbd>C</kbd> (or Drive). Use <kbd>W/S</kbd> to accelerate/brake/reverse, <kbd>A/D</kbd> to steer, and <kbd>Space</kbd> or <kbd>Shift</kbd> for the handbrake. Press <kbd>C</kbd> to exit.</p></section>
+          <section><h3>Inspect</h3><p>Click a building for its source and height note. Use the comprehensive map search or click the map to focus the camera on a place.</p></section>
+          <section><h3>Photograph</h3><p>Follow the glowing beacon. Press <kbd>P</kbd> for photography mode, aim at the objective, then press <kbd>E</kbd> or Capture.</p></section>
+          <section><h3>Data scope</h3><p>The compact fallback contains 50 building-tagged ways; the optional full extract contains 93,381 building polygon parts. Heights and facade/rooftop details are estimates. Optional context massing is explicitly illustrative, never survey data.</p></section>
+        </div>
+        <div class="help-actions"><button id="quality-button" class="secondary-button">Graphics: Balanced</button><button id="reset-button" class="danger-button">Reset progress</button></div>
+        <p class="fine-print">OSM data © OpenStreetMap contributors, ODbL 1.0. This is an interactive visualization, not a complete or surveyed reconstruction of Jashore.</p>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
